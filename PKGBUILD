@@ -1,6 +1,6 @@
 # Maintainer: re-v0
 pkgname=tally
-pkgver=0.4.1
+pkgver=0.4.2
 pkgrel=1
 pkgdesc="Suggests tags for your pictures from your own B.LAIR_QT library"
 arch=('x86_64')

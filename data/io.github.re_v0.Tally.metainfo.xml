@@ -41,6 +41,11 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.4.2" date="2026-12-18">
+      <description>
+        <p>Support TALLY opens the new page, buymeacoffee.com/voyd0molnar; the links point to the GitHub account's new name, Voyd0Molnar.</p>
+      </description>
+    </release>
     <release version="0.4.1" date="2026-12-05">
       <description>
         <p>Simplified Chinese and Japanese.</p>
