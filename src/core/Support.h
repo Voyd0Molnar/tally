@@ -14,7 +14,7 @@
 // and 100 after "Sure"; after "Never", never. And never twice within 30 days.
 namespace Support {
 
-inline constexpr char kUrl[] = "https://buymeacoffee.com/re_v0";
+inline constexpr char kUrl[] = "https://buymeacoffee.com/voyd0molnar";
 enum class Answer { Sure, Later, Never };
 
 // Counts this start of the program; true when it is time to ask.

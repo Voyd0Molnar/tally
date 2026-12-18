@@ -26,12 +26,12 @@
     </p>
   </description>
   <launchable type="desktop-id">io.github.re_v0.Tally.desktop</launchable>
-  <url type="homepage">https://github.com/Re-V0/tally</url>
-  <url type="vcs-browser">https://github.com/Re-V0/tally</url>
-  <url type="donation">https://buymeacoffee.com/re_v0</url>
+  <url type="homepage">https://github.com/Voyd0Molnar/tally</url>
+  <url type="vcs-browser">https://github.com/Voyd0Molnar/tally</url>
+  <url type="donation">https://buymeacoffee.com/voyd0molnar</url>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/Re-V0/tally/main/docs/screenshot-review.webp</image>
+      <image>https://raw.githubusercontent.com/Voyd0Molnar/tally/main/docs/screenshot-review.webp</image>
       <caption>Suggestions for a picture, with the similar pictures of the library behind them</caption>
     </screenshot>
   </screenshots>

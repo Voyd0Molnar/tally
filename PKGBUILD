@@ -4,7 +4,7 @@ pkgver=0.4.1
 pkgrel=1
 pkgdesc="Suggests tags for your pictures from your own B.LAIR_QT library"
 arch=('x86_64')
-url="https://github.com/Re-V0/tally"
+url="https://github.com/Voyd0Molnar/tally"
 license=('MPL-2.0' 'MIT')
 # onnxruntime is provided by onnxruntime-cpu and by its CUDA and ROCm builds.
 depends=('qt6-base' 'qt6-svg' 'hicolor-icon-theme' 'onnxruntime')

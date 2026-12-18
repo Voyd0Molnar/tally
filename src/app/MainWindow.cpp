@@ -1328,7 +1328,7 @@ namespace {
 // TALLY's CLIP model: OpenAI's ViT-B/32 image half, made into ONNX by
 // tools/export_clip_onnx.py and attached to TALLY's 0.2.0 release.
 const QString kClipUrl = QStringLiteral(
-    "https://github.com/Re-V0/tally/releases/download/v0.2.0/clip-vit-b32-visual.onnx");
+    "https://github.com/Voyd0Molnar/tally/releases/download/v0.2.0/clip-vit-b32-visual.onnx");
 const QByteArray kClipSha = "3e276806957d6d912cb8464139550962997df1df9ece6dea0ab17e9d4bfed048";
 
 } // namespace

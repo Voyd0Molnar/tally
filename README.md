@@ -3,11 +3,11 @@
 
 Tagging Assistant for Local Libraries (Yours).
 
-Suggests tags for your pictures based on the tags already in your own library. Made as a companion to [B.LAIR_QT](https://github.com/Re-V0/Booruqt/), although it does not need it running, and changes its library only when you ask it to.
+Suggests tags for your pictures based on the tags already in your own library. Made as a companion to [B.LAIR_QT](https://github.com/Voyd0Molnar/Booruqt/), although it does not need it running, and changes its library only when you ask it to.
 
 Point it at a folder, go through the suggestions, accept what fits. TALLY writes the tags next to the pictures, or puts the pictures with their tags into B.LAIR_QT's folder, ready for its import or added to its library at once. All of it runs locally on your machine.
 
-Part of the same family as [HOARD](https://github.com/Re-V0/hoard), the board of pictures that learns your taste from the same library.
+Part of the same family as [HOARD](https://github.com/Voyd0Molnar/hoard), the board of pictures that learns your taste from the same library.
 
 Tested on my own tagging convention, not on anyone else's. In theory it works semi-standalone: any folders with tags files can be its library, and with the WD14 add-on it needs no library at all. If you want to use it for your own setup, fork or modify it.
 
@@ -42,14 +42,14 @@ Optional. SmilingWolf's [wd-vit-tagger-v3](https://huggingface.co/SmilingWolf/wd
 
 ## Packages
 
-Arch, Debian 13, Ubuntu 24.04 and 26.04, Fedora 43 and 44, and Windows (a portable zip): [Releases](https://github.com/Re-V0/tally/releases).
+Arch, Debian 13, Ubuntu 24.04 and 26.04, Fedora 43 and 44, and Windows (a portable zip): [Releases](https://github.com/Voyd0Molnar/tally/releases).
 
 Arch: the packages are signed, so `pacman -U` can also take a release's
 address. Once per computer, trust the key they are signed with
 (fingerprint `8E5BE1576DAA07CFFBE4FE66BCFC9EF7CA9E68B7`):
 
 ```bash
-curl -LO https://raw.githubusercontent.com/Re-V0/tally/main/packaging/re-v0-packages.asc
+curl -LO https://raw.githubusercontent.com/Voyd0Molnar/tally/main/packaging/re-v0-packages.asc
 sudo pacman-key --add re-v0-packages.asc
 sudo pacman-key --lsign-key 8E5BE1576DAA07CFFBE4FE66BCFC9EF7CA9E68B7
 ```
@@ -102,7 +102,7 @@ TALLY reads B.LAIR_QT's library. It writes to it only when you tick **Also add t
 
 ## Support
 
-[buymeacoffee.com/re_v0](https://buymeacoffee.com/re_v0)
+[buymeacoffee.com/voyd0molnar](https://buymeacoffee.com/voyd0molnar)
 
 ## Licence
 
