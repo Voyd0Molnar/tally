@@ -102,6 +102,8 @@ TALLY reads B.LAIR_QT's library. It writes to it only when you tick **Also add t
 
 ## Support
 
+Cat name is Tail Touch.
+
 [buymeacoffee.com/voyd0molnar](https://buymeacoffee.com/voyd0molnar)
 
 ## Licence
