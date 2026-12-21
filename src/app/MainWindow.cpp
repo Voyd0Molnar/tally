@@ -239,6 +239,7 @@ void MainWindow::buildUi()
         QSettings st;
         st.setValue(kThreshold, m_threshold->value());
         st.setValue(kConfident, m_confident->value());
+        m_model->setConfident(confident());
         updateQuality();
         fillTags();
     };
@@ -246,6 +247,17 @@ void MainWindow::buildUi()
     connect(m_confident, &QSlider::valueChanged, this, onSlider);
     m_thresholdLabel->setText(tr("Show from %1%").arg(m_threshold->value()));
     m_confidentLabel->setText(tr("Tick from %1%").arg(m_confident->value()));
+
+    m_model->setConfident(confident());
+    // A picture reviewed changed the guesses of the one shown: show the new.
+    connect(m_model, &ReviewModel::rowsGuessedAgain, this, [this](const QList<int> &rows) {
+        if (!rows.contains(currentRow()))
+            return;
+        QTimer::singleShot(0, this, [this] {
+            fillTags();
+            fillNeighbours();
+        });
+    });
 
     auto *split = new QSplitter(Qt::Horizontal, this);
 
@@ -638,6 +650,8 @@ void MainWindow::store(int row)
 {
     const ReviewModel::Item &it = m_model->item(row);
     m_db->putReview(it.path, {it.status, sorted(it.accepted), sorted(it.rejected)});
+    // Reviewed, it helps with the rest of the folder at once.
+    m_model->learnFrom(row);
     m_model->changed(row);
 }
 
@@ -662,7 +676,7 @@ void MainWindow::showCurrent()
         } else if (it.inLibrary >= 0) {
             warning = tr("This file is already in B.LAIR_QT's library: importing it will not change its tags there.");
         } else if (it.guess.duplicateOf >= 0) {
-            const TaggedPicture &dupe = m_tagModel->picture(it.guess.duplicateOf);
+            const TaggedPicture &dupe = m_model->tagModel()->picture(it.guess.duplicateOf);
             warning = dupe.source == QStringLiteral("Local")
                           ? tr("The same file is already in B.LAIR_QT's library (imported from disk): the import "
                                "will skip it. The tags below are that copy's.")
@@ -745,7 +759,7 @@ void MainWindow::fillTags()
             item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
             item->setCheckState(Qt::Checked);
         }
-        if (m_tags->count() == 0 && m_tagModel && it.error.isEmpty() && (m_tagModel->size() > 0 || wd14On())) {
+        if (m_tags->count() == 0 && m_tagModel && it.error.isEmpty() && (m_model->tagModel()->size() > 0 || wd14On())) {
             auto *item = new QListWidgetItem(tr("No tag is sure enough. Lower \"Show from\" or add tags by hand."), m_tags);
             item->setFlags(Qt::NoItemFlags);
         }
@@ -771,13 +785,13 @@ void MainWindow::fillNeighbours()
     const ReviewModel::Item &it = m_model->item(row);
     for (int j = 0; j < it.guess.neighbours.size(); ++j) {
         const int i = it.guess.neighbours[j];
-        const TaggedPicture &p = m_tagModel->picture(i);
+        const TaggedPicture &p = m_model->tagModel()->picture(i);
         auto *item = new QListWidgetItem(QIcon(libraryThumb(p.path)), QString(), m_neighbours);
         item->setData(Qt::UserRole, i);
         item->setToolTip(QStringLiteral("%1\n%2 · %3%\n\n%4")
                              .arg(QDir::toNativeSeparators(p.path), p.source)
                              .arg(int(std::lround(it.guess.similarity[j] * 100)))
-                             .arg(m_tagModel->usableTags(i).join(QLatin1Char(' '))));
+                             .arg(m_model->tagModel()->usableTags(i).join(QLatin1Char(' '))));
     }
 }
 
@@ -874,19 +888,12 @@ void MainWindow::acceptConfidentForSelected()
 {
     if (!m_tagModel)
         return;
-    int count = 0;
-    for (int row : selectedRows()) {
-        ReviewModel::Item &it = m_model->item(row);
-        if (!it.error.isEmpty() || it.status == TallyDb::Written)
-            continue;
-        m_model->start(it, confident());
-        it.status = TallyDb::Reviewed;
+    const QList<int> marked = m_model->accept(selectedRows(), confident());
+    for (int row : marked)
         store(row);
-        ++count;
-    }
     fillTags();
     updateCounts();
-    m_status->setText(tr("Marked reviewed: %1").arg(count));
+    m_status->setText(tr("Marked reviewed: %1").arg(marked.size()));
 }
 
 void MainWindow::step(int delta)
@@ -1171,6 +1178,7 @@ void MainWindow::addToBlairqt()
             continue;
         }
         m_db->moved(item.path, r.newPath, fi.size(), fi.lastModified().toMSecsSinceEpoch());
+        m_model->learntMoved(item.path, r.newPath);
         m_model->remove(row);
     }
     updateCounts();

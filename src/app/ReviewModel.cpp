@@ -8,10 +8,14 @@
 #include "ReviewModel.h"
 
 #include "Preprocess.h"
+#include "Sidecar.h"
 
 #include <QApplication>
 #include <QFileInfo>
 #include <QPainter>
+
+#include <algorithm>
+#include <utility>
 
 ReviewModel::ReviewModel(QObject *parent)
     : QAbstractListModel(parent)
@@ -49,6 +53,9 @@ void ReviewModel::clear()
     beginResetModel();
     m_items.clear();
     m_rows.clear();
+    // Another folder: only its own reviewed pictures vote.
+    if (m_library && m_model->size() != m_library->size())
+        m_model = std::make_shared<TagModel>(*m_library);
     endResetModel();
 }
 
@@ -56,12 +63,22 @@ void ReviewModel::append(QVector<Item> items)
 {
     if (items.isEmpty())
         return;
+    const int first = int(m_items.size());
+    // Pictures reviewed before (a folder opened again) vote first, for the
+    // new ones and the ones already there.
+    QVector<int> changed;
+    for (const Item &it : std::as_const(items)) {
+        const int i = sync(it);
+        if (i >= 0)
+            changed.append(i);
+    }
     for (Item &it : items)
         guess(it);
-    beginInsertRows({}, int(m_items.size()), int(m_items.size() + items.size()) - 1);
+    beginInsertRows({}, first, first + int(items.size()) - 1);
     m_items += std::move(items);
     reindex();
     endInsertRows();
+    guessAgain(changed, 0, first);
 }
 
 void ReviewModel::changed(int row)
@@ -101,7 +118,10 @@ void ReviewModel::setWd14(int row, QVector<Wd14Tag> tags, float confident)
 
 void ReviewModel::setTagModel(std::shared_ptr<const TagModel> model)
 {
-    m_model = std::move(model);
+    m_library = std::move(model);
+    m_model = m_library ? std::make_shared<TagModel>(*m_library) : nullptr;
+    for (const Item &it : std::as_const(m_items))
+        sync(it);
     for (Item &it : m_items)
         guess(it);
     if (!m_items.isEmpty())
@@ -113,10 +133,118 @@ void ReviewModel::guess(Item &item) const
     item.guess = {};
     item.inLibrary = -1;
     if (m_model && !item.vector.empty() && int(item.vector.size()) == m_model->dim()) {
-        item.inLibrary = m_model->indexOf(item.path);
-        item.guess = m_model->guess(item.vector.data(), item.md5, item.inLibrary);
+        // Not guessed from itself, whether of the library or reviewed here.
+        const int self = m_model->indexOf(item.path);
+        item.inLibrary = self < m_model->librarySize() ? self : -1;
+        item.guess = m_model->guess(item.vector.data(), item.md5, self);
     }
+    mixTags(item);
+}
+
+void ReviewModel::mixTags(Item &item) const
+{
     item.tags = TagModel::mix(item.guess, item.wd14, m_model ? m_model->filter() : TagFilter(), m_characterThreshold);
+}
+
+bool ReviewModel::teaches(const Item &item) const
+{
+    return (item.status == TallyDb::Reviewed || item.status == TallyDb::Written || item.status == TallyDb::Copied)
+           && !item.accepted.isEmpty() && item.error.isEmpty()
+           && int(item.vector.size()) == m_model->dim()
+           // The same bytes in the library vote already.
+           && m_model->duplicateOf(item.md5) < 0;
+}
+
+int ReviewModel::sync(const Item &item)
+{
+    if (!m_model)
+        return -1;
+    const int self = m_model->indexOf(item.path);
+    if (self >= 0 && self < m_model->librarySize())
+        return -1;   // the library's own: its tags are the library's
+    if (!teaches(item)) {
+        if (self < 0 || m_model->dropped(self))
+            return -1;
+        m_model->drop(self);
+        return self;
+    }
+    // What its tags file has or will have: the tags there already and the
+    // accepted ones. One taken back may still be in the file (TALLY only
+    // adds there); it does not count.
+    QStringList tags = Sidecar::read(item.path);
+    tags.removeIf([&item](const QString &tag) { return item.rejected.contains(tag); });
+    QStringList accepted(item.accepted.begin(), item.accepted.end());
+    std::sort(accepted.begin(), accepted.end());
+    for (const QString &tag : accepted) {
+        if (!tags.contains(tag))
+            tags.append(tag);
+    }
+    if (self < 0) {
+        TaggedPicture picture;
+        picture.path = item.path;
+        picture.source = tr("Reviewed here");
+        picture.tags = tags;
+        return m_model->add(picture, item.vector.data());
+    }
+    const QStringList &had = m_model->picture(self).tags;
+    if (!m_model->dropped(self) && QSet<QString>(had.begin(), had.end()) == QSet<QString>(tags.begin(), tags.end()))
+        return -1;
+    m_model->setTags(self, tags);
+    return self;
+}
+
+void ReviewModel::learnFrom(int row)
+{
+    const int changed = sync(m_items[row]);
+    if (changed >= 0)
+        guessAgain({changed}, 0, int(m_items.size()));
+}
+
+void ReviewModel::learntMoved(const QString &from, const QString &to)
+{
+    if (!m_model)
+        return;
+    const int i = m_model->indexOf(from);
+    if (i >= m_model->librarySize())
+        m_model->setPath(i, to);
+}
+
+void ReviewModel::guessAgain(const QVector<int> &learnt, int from, int to)
+{
+    if (learnt.isEmpty() || !m_model)
+        return;
+    QList<int> rows;
+    for (int r = from; r < to; ++r) {
+        Item &it = m_items[r];
+        // Only the ones still to review: the others' tags are the user's.
+        if (it.status != TallyDb::Unseen || int(it.vector.size()) != m_model->dim())
+            continue;
+        const int self = m_model->indexOf(it.path);
+        bool affected = false;
+        for (int c : learnt) {
+            TagModel::Guess now = m_model->update(it.guess, it.vector.data(), it.md5, self, c);
+            // Among the voters before or now; else nothing is different.
+            if (it.guess.neighbours.contains(c) || now.neighbours.contains(c)) {
+                it.guess = std::move(now);
+                affected = true;
+            }
+        }
+        if (!affected)
+            continue;
+        mixTags(it);
+        // Looked at but not changed: what is ticked follows the new guesses.
+        if (it.started && !it.touched) {
+            it.started = false;
+            it.accepted.clear();
+            it.rejected.clear();
+            start(it, m_confident);
+        }
+        rows.append(r);
+    }
+    for (int r : rows)
+        changed(r);
+    if (!rows.isEmpty())
+        emit rowsGuessedAgain(rows);
 }
 
 void ReviewModel::setCharacterThreshold(float threshold)
@@ -132,6 +260,20 @@ void ReviewModel::dropWd14()
         it.wd14.clear();
         guess(it);
     }
+}
+
+QList<int> ReviewModel::accept(const QList<int> &rows, float confident)
+{
+    QList<int> marked;
+    for (int row : rows) {
+        Item &it = m_items[row];
+        if (!it.error.isEmpty() || it.status == TallyDb::Written)
+            continue;
+        start(it, confident);
+        it.status = TallyDb::Reviewed;
+        marked.append(row);
+    }
+    return marked;
 }
 
 void ReviewModel::start(Item &item, float confident) const

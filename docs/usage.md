@@ -28,8 +28,12 @@ included. For the picture selected:
 
 - **the tags**, most sure first, each with how sure TALLY is. Tags from WD14
   say so; a tag both give shows both numbers;
-- **the most similar pictures of your library** below. Selecting a tag marks
-  the ones that have it: where the suggestion comes from.
+- **the most similar pictures of your library** below, and of this folder's
+  pictures you have already reviewed. Selecting a tag marks the ones that
+  have it: where the suggestion comes from.
+
+Every picture you mark done helps with the rest of the folder at once: the
+pictures still to review are guessed again with it among the similar ones.
 
 The two sliders:
 

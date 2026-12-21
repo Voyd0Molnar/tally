@@ -590,6 +590,60 @@ private slots:
         QCOMPARE(TagModel::mix({}, wd14, TagFilter(), 0.5f).size(), 4);
     }
 
+    void reviewedPicturesVote()
+    {
+        QVector<TaggedPicture> pics;
+        std::vector<float> flat;
+        for (int i = 0; i < 4; ++i) {
+            pics.append({QStringLiteral("/l%1").arg(i), QStringLiteral("folder"), {i < 2 ? "cat" : "dog"}});
+            const auto v = near(i < 2 ? 0 : 1, 0.1f + 0.05f * float(i));
+            flat.insert(flat.end(), v.begin(), v.end());
+        }
+        TagModel model(pics, flat, 4, {"m0", "m1", "m2", "m3"});
+        TagModel::Params p;
+        p.neighbours = 3;
+        model.setParams(p);
+        QCOMPARE(model.librarySize(), 4);
+
+        const auto fox = near(2, 0.1f);
+        const auto query = near(2, 0.12f);
+        const auto tagsOf = [&] {
+            QStringList out;
+            for (const auto &s : model.guess(query.data()).tags)
+                out.append(s.tag);
+            return out;
+        };
+        QVERIFY(!tagsOf().contains(QStringLiteral("fox")));
+
+        const int i = model.add({QStringLiteral("/new/fox.jpg"), QStringLiteral("reviewed"), {"fox", "highres"}},
+                                fox.data());
+        QCOMPARE(i, 4);
+        QCOMPARE(model.size(), 5);
+        QCOMPARE(model.librarySize(), 4);
+        QCOMPARE(model.indexOf(QStringLiteral("/new/fox.jpg")), 4);
+        QCOMPARE(model.usableTags(4), (QStringList{"fox"}));   // the filter applies
+        QCOMPARE(tagsOf().first(), QStringLiteral("fox"));
+        // Not guessed from itself.
+        QVERIFY(!model.guess(fox.data(), {}, 4).neighbours.contains(4));
+
+        model.setTags(4, {"wolf"});
+        QCOMPARE(tagsOf().first(), QStringLiteral("wolf"));
+        QVERIFY(!tagsOf().contains(QStringLiteral("fox")));
+
+        model.drop(4);
+        QVERIFY(model.dropped(4));
+        QVERIFY(!model.guess(query.data()).neighbours.contains(4));
+        QVERIFY(!tagsOf().contains(QStringLiteral("wolf")));
+        QCOMPARE(model.trials(200).size(), 0);   // fewer than 5 with tags: none
+
+        model.setTags(4, {"fox"});
+        QVERIFY(!model.dropped(4));
+        model.setPath(4, QStringLiteral("/moved/fox.jpg"));
+        QCOMPARE(model.indexOf(QStringLiteral("/new/fox.jpg")), -1);
+        QCOMPARE(model.indexOf(QStringLiteral("/moved/fox.jpg")), 4);
+        QCOMPARE(model.picture(4).path, QStringLiteral("/moved/fox.jpg"));
+    }
+
     void cacheKeepsVectorsAndReviews()
     {
         QTemporaryDir dir;

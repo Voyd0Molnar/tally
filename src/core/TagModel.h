@@ -39,11 +39,17 @@ public:
         float fromWd14 = 0;      // WD14's probability, when the add-on is on
     };
 
+    struct Near {
+        int picture = -1;
+        float similarity = 0;    // cosine
+    };
+
     struct Guess {
         QVector<Suggestion> tags;   // most confident first
         QVector<int> neighbours;    // nearest first
         QVector<float> similarity;  // of each neighbour, cosine
         int duplicateOf = -1;       // a library picture with the same bytes
+        QVector<Near> library;      // the nearest of the library alone, for update()
     };
 
     // A guess for a picture whose tags are known, without itself: to see
@@ -69,6 +75,9 @@ public:
     const Params &params() const { return m_params; }
 
     int size() const { return int(m_pictures.size()); }
+    // The pictures it was made with (the library); those after are the ones
+    // reviewed meanwhile (add()).
+    int librarySize() const { return m_librarySize; }
     const float *vector(int i) const { return m_vectors.data() + size_t(i) * size_t(m_dim); }
     const TagFilter &filter() const { return m_filter; }
     int dim() const { return m_dim; }
@@ -76,13 +85,32 @@ public:
     const QStringList &usableTags(int i) const { return m_usable[i]; }
     int indexOf(const QString &path) const { return m_byPath.value(path, -1); }
 
-    // Every usable tag with the number of pictures carrying it, most used first.
+    // A picture reviewed and accepted since: it votes like the library's own
+    // from now on. Not looked up as a duplicate by its bytes: the same file
+    // is not in the library. Returns its index.
+    int add(const TaggedPicture &picture, const float *vector);
+    // Its tags changed (the review again).
+    void setTags(int i, const QStringList &tags);
+    // No longer voting (its tags taken back).
+    void drop(int i);
+    void setPath(int i, const QString &path);
+    bool dropped(int i) const { return m_dropped[size_t(i)]; }
+
+    // Every usable tag of the library with the number of pictures carrying
+    // it, most used first.
     const QVector<QPair<QString, int>> &vocabulary() const { return m_vocabulary; }
 
     // exclude: a picture of the library not to learn from (the query itself).
     // Without params, those of setParams().
     Guess guess(const float *query, const QByteArray &md5 = {}, int exclude = -1) const;
     Guess guess(const float *query, const QByteArray &md5, int exclude, const Params &params) const;
+
+    // The guess after one reviewed picture was added, retagged or dropped:
+    // what guess() would give, without going through the library again. (For
+    // several pictures: one after another.)
+    Guess update(const Guess &old, const float *query, const QByteArray &md5, int exclude, int changed) const;
+    // A library picture with these bytes, or -1.
+    int duplicateOf(const QByteArray &md5) const { return md5.isEmpty() ? -1 : m_byMd5.value(md5, -1); }
 
     // Guesses for up to `sample` tagged pictures, each without itself.
     QVector<Trial> trials(int sample = 200, quint32 seed = 1) const;
@@ -96,8 +124,15 @@ public:
                                    float characterThreshold);
 
 private:
+    QStringList usable(const QStringList &tags) const;
+    float similarity(int i, const float *query) const;
+    // What the nearest `neighbours` of these pictures say.
+    Guess vote(QVector<Near> near, const QByteArray &md5, int exclude, const Params &params) const;
+
     QVector<TaggedPicture> m_pictures;
     QVector<QStringList> m_usable;
+    std::vector<bool> m_dropped;
+    int m_librarySize = 0;
     std::vector<float> m_vectors;
     int m_dim = 0;
     QHash<QByteArray, int> m_byMd5;

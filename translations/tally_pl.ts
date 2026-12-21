@@ -63,6 +63,13 @@
     </message>
 </context>
 <context>
+    <name>ReviewModel</name>
+    <message>
+        <source>Reviewed here</source>
+        <translation>Przejrzany tutaj</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
         <source>Stopped.</source>

@@ -37,6 +37,28 @@ in the settings, as regular expressions matched against the whole tag).
 A picture whose MD5 is that of a library picture is the same file: its tags
 are that picture's, at 100%, and the neighbours are not asked.
 
+### The pictures you review vote too
+
+A picture you mark done (or write, move or copy) joins the voters at once,
+with the tags you accepted and those its tags file had already: the next
+pictures of the folder are guessed from your own answers too, without
+**Learn again**. Twenty photos of one evening: after the first few, the rest
+know what you called them.
+
+Only the pictures not reviewed yet are guessed again, and only those the
+new voter is near enough to count for. One you looked at without changing
+anything gets its sure tags ticked again; one you changed keeps what you
+ticked. Skipped, or with every tag taken back, a picture stops voting.
+A tag you untick no longer votes, even if the tags file still has it
+(TALLY only adds there). A copy of a library picture does not vote: the
+library's own does already. Several pictures accepted at once each keep
+what was ticked for them; only then do they vote.
+
+These voters live as long as the folder is open; opening it again brings
+back the ones reviewed earlier, from the review kept for it. B.LAIR_QT's
+library is not touched by this, and **How good the guesses are** still
+measures the library alone.
+
 ## How good the guesses are
 
 TALLY takes up to 200 tagged pictures of the library (the same ones each

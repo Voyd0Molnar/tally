@@ -60,24 +60,51 @@ public:
     // touched gets the newly sure ones ticked.
     void setWd14(int row, QVector<Wd14Tag> tags, float confident);
 
-    // Guesses for every picture from this model (none without one).
+    // Guesses for every picture from this model (none without one). The
+    // pictures reviewed here vote too (learnFrom()), on a copy of it.
     void setTagModel(std::shared_ptr<const TagModel> model);
     void guess(Item &item) const;
+    // The library's model with the pictures reviewed here added.
     const TagModel *tagModel() const { return m_model.get(); }
+    // After a change of the picture's review: reviewed, with tags, it votes
+    // for the others from now on; skipped or without tags, it no longer does.
+    // The pictures not reviewed yet whose guesses that changes are guessed
+    // again (rowsGuessedAgain()).
+    void learnFrom(int row);
+    // A reviewed picture moved: it votes from where it is now.
+    void learntMoved(const QString &from, const QString &to);
+    // What is ticked when a picture's guesses are new (see start()).
+    void setConfident(float confident) { m_confident = confident; }
     // From what share WD14's character tags count (they are names).
     void setCharacterThreshold(float threshold);
     float characterThreshold() const { return m_characterThreshold; }
     // The add-on turned off: WD14's tags are dropped from every picture.
     void dropWd14();
 
+    // Marks these reviewed with what is ticked for them (not the unreadable
+    // or written ones); the rows marked. All of them before any votes for
+    // the others (learnFrom()): that would change what the next has ticked.
+    QList<int> accept(const QList<int> &rows, float confident);
+
     // Accepts the confident guesses of a picture not looked at yet.
     void start(Item &item, float confident) const;
+
+signals:
+    void rowsGuessedAgain(const QList<int> &rows);
 
 private:
     QVector<Item> m_items;
     void reindex();
+    bool teaches(const Item &item) const;
+    // The picture as one of the model's: added, its tags changed or dropped.
+    // The index changed, or -1 if nothing did.
+    int sync(const Item &item);
+    void mixTags(Item &item) const;
+    void guessAgain(const QVector<int> &learnt, int from, int to);
 
-    std::shared_ptr<const TagModel> m_model;
+    std::shared_ptr<const TagModel> m_library;   // as learnt
+    std::shared_ptr<TagModel> m_model;            // with the folder's reviewed pictures
+    float m_confident = 0.7f;
     float m_characterThreshold = 0.85f;
     QHash<QString, int> m_rows;
 };

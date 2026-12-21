@@ -8,6 +8,7 @@
 | `src/core/ClipEncoder`, `Wd14Tagger`, `Engine` | ONNX Runtime and the work on a thread of its own (`tally_engine`) |
 | `src/app/` | the window, its model and dialogs, downloads, themes and languages |
 | `tests/test_core.cpp` | the tests of `src/core/` (Qt Test), no ONNX Runtime needed |
+| `tests/test_review.cpp` | the tests of the review's model (`src/app/ReviewModel`): reviewed pictures voting for the rest of the folder; built with the app, run offscreen |
 | `tools/export_clip_onnx.py` | makes the CLIP model from OpenAI's weights |
 | `translations/` | `.ts` files, kept by hand |
 | `packaging/` | the package check, ONNX Runtime for Ubuntu 24.04 and Windows, the Windows zip's README, notice and icon resource, the signing key |

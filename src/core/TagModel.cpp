@@ -11,7 +11,21 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numeric>
+#include <utility>
+
+namespace {
+
+// The k most similar, nearest first; of equals the earlier picture.
+void keepNearest(QVector<TagModel::Near> &near, int k)
+{
+    k = std::clamp(k, 0, int(near.size()));
+    std::partial_sort(near.begin(), near.begin() + k, near.end(), [](const auto &a, const auto &b) {
+        return a.similarity != b.similarity ? a.similarity > b.similarity : a.picture < b.picture;
+    });
+    near.resize(k);
+}
+
+} // namespace
 
 TagModel::TagModel(QVector<TaggedPicture> pictures, std::vector<float> vectors, int dim,
                    QVector<QByteArray> md5, const TagFilter &filter)
@@ -21,6 +35,8 @@ TagModel::TagModel(QVector<TaggedPicture> pictures, std::vector<float> vectors, 
     , m_filter(filter)
 {
     Q_ASSERT(size_t(m_pictures.size()) * size_t(dim) == m_vectors.size());
+    m_librarySize = int(m_pictures.size());
+    m_dropped.assign(size_t(m_pictures.size()), false);
     QHash<QString, int> counts;
     m_usable.reserve(m_pictures.size());
     for (int i = 0; i < m_pictures.size(); ++i) {
@@ -45,54 +61,141 @@ TagModel::TagModel(QVector<TaggedPicture> pictures, std::vector<float> vectors, 
     });
 }
 
+QStringList TagModel::usable(const QStringList &tags) const
+{
+    QStringList out;
+    QSet<QString> seen;
+    for (const QString &tag : tags) {
+        if (m_filter.usable(tag) && !seen.contains(tag)) {
+            seen.insert(tag);
+            out.append(tag);
+        }
+    }
+    return out;
+}
+
+int TagModel::add(const TaggedPicture &picture, const float *vector)
+{
+    const int i = size();
+    m_pictures.append(picture);
+    m_usable.append(usable(picture.tags));
+    m_vectors.insert(m_vectors.end(), vector, vector + m_dim);
+    m_dropped.push_back(false);
+    m_byPath.insert(picture.path, i);
+    return i;
+}
+
+void TagModel::setTags(int i, const QStringList &tags)
+{
+    m_pictures[i].tags = tags;
+    m_usable[i] = usable(tags);
+    m_dropped[size_t(i)] = false;
+}
+
+void TagModel::drop(int i)
+{
+    m_dropped[size_t(i)] = true;
+    m_usable[i].clear();
+}
+
+void TagModel::setPath(int i, const QString &path)
+{
+    if (m_byPath.value(m_pictures[i].path) == i)
+        m_byPath.remove(m_pictures[i].path);
+    m_pictures[i].path = path;
+    m_byPath.insert(path, i);
+}
+
 TagModel::Guess TagModel::guess(const float *query, const QByteArray &md5, int exclude) const
 {
     return guess(query, md5, exclude, m_params);
 }
 
+float TagModel::similarity(int i, const float *query) const
+{
+    // Cosine: the vectors are unit length. Eight sums side by side, which
+    // the compiler turns into vector instructions.
+    const float *row = vector(i);
+    float sums[8] = {};
+    int d = 0;
+    for (; d + 8 <= m_dim; d += 8) {
+        for (int l = 0; l < 8; ++l)
+            sums[l] += row[d + l] * query[d + l];
+    }
+    float dot = 0;
+    for (float s : sums)
+        dot += s;
+    for (; d < m_dim; ++d)
+        dot += row[d] * query[d];
+    return dot;
+}
+
 TagModel::Guess TagModel::guess(const float *query, const QByteArray &md5, int exclude, const Params &params) const
 {
-    Guess out;
-    const int n = size();
-    if (n == 0 || (n == 1 && exclude == 0))
-        return out;
-
-    // Cosine similarity to every picture: the vectors are unit length.
-    std::vector<float> similarity(static_cast<size_t>(n));
-    for (int i = 0; i < n; ++i) {
-        const float *row = m_vectors.data() + size_t(i) * size_t(m_dim);
-        float dot = 0;
-        for (int d = 0; d < m_dim; ++d)
-            dot += row[d] * query[d];
-        similarity[size_t(i)] = dot;
+    QVector<Near> library;
+    library.reserve(m_librarySize);
+    for (int i = 0; i < m_librarySize; ++i) {
+        if (i != exclude && !m_dropped[size_t(i)])
+            library.append({i, similarity(i, query)});
     }
-    std::vector<int> order(static_cast<size_t>(n));
-    std::iota(order.begin(), order.end(), 0);
-    if (exclude >= 0 && exclude < n)
-        order.erase(order.begin() + exclude);
-    const int k = std::min<int>(params.neighbours, int(order.size()));
-    if (k <= 0)
-        return out;
-    std::partial_sort(order.begin(), order.begin() + k, order.end(),
-                      [&](int a, int b) { return similarity[size_t(a)] > similarity[size_t(b)]; });
-    order.resize(size_t(k));
+    keepNearest(library, params.neighbours);
+    QVector<Near> near = library;
+    for (int i = m_librarySize; i < size(); ++i) {
+        if (i != exclude && !m_dropped[size_t(i)])
+            near.append({i, similarity(i, query)});
+    }
+    Guess out = vote(std::move(near), md5, exclude, params);
+    out.library = std::move(library);
+    return out;
+}
 
-    const float best = similarity[size_t(order.front())];
+TagModel::Guess TagModel::update(const Guess &old, const float *query, const QByteArray &md5, int exclude,
+                                 int changed) const
+{
+    QVector<Near> near;
+    if (m_dropped[size_t(changed)] && old.neighbours.contains(changed)) {
+        // The next nearest takes its place: of the library's, known already,
+        // or of the reviewed ones.
+        near = old.library;
+        for (int i = m_librarySize; i < size(); ++i) {
+            if (i != exclude && !m_dropped[size_t(i)])
+                near.append({i, similarity(i, query)});
+        }
+    } else {
+        for (int j = 0; j < old.neighbours.size(); ++j)
+            near.append({old.neighbours[j], old.similarity[j]});
+        if (!m_dropped[size_t(changed)] && changed != exclude && !old.neighbours.contains(changed))
+            near.append({changed, similarity(changed, query)});
+    }
+    Guess out = vote(std::move(near), md5, exclude, m_params);
+    out.library = old.library;
+    return out;
+}
+
+TagModel::Guess TagModel::vote(QVector<Near> near, const QByteArray &md5, int exclude, const Params &params) const
+{
+    Guess out;
+    keepNearest(near, params.neighbours);
+    const int k = int(near.size());
+    if (k == 0)
+        return out;
+
+    const float best = near.first().similarity;
     std::vector<float> weights(static_cast<size_t>(k));
     float total = 0;
     for (int j = 0; j < k; ++j) {
-        weights[size_t(j)] = std::exp(params.sharpness * (similarity[size_t(order[size_t(j)])] - best));
+        weights[size_t(j)] = std::exp(params.sharpness * (near[j].similarity - best));
         total += weights[size_t(j)];
     }
     for (float &w : weights)
         w /= total;
 
-    for (int j = 0; j < k; ++j) {
-        out.neighbours.append(order[size_t(j)]);
-        out.similarity.append(similarity[size_t(order[size_t(j)])]);
+    for (const Near &n : std::as_const(near)) {
+        out.neighbours.append(n.picture);
+        out.similarity.append(n.similarity);
     }
 
-    const int dupe = md5.isEmpty() ? -1 : m_byMd5.value(md5, -1);
+    const int dupe = duplicateOf(md5);
     if (dupe >= 0 && dupe != exclude) {
         // The same file: its tags are the answer.
         out.duplicateOf = dupe;
@@ -103,7 +206,7 @@ TagModel::Guess TagModel::guess(const float *query, const QByteArray &md5, int e
 
     QHash<QString, Suggestion> score;
     for (int j = 0; j < k; ++j) {
-        const int i = order[size_t(j)];
+        const int i = near[j].picture;
         for (const QString &tag : m_usable[i]) {
             Suggestion &s = score[tag];
             s.tag = tag;
