@@ -41,6 +41,11 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.5.0" date="2026-12-21">
+      <description>
+        <p>TALLY learns from your answers as you go: each picture you mark done helps guess the rest of the folder at once. Guessing with a big library is faster.</p>
+      </description>
+    </release>
     <release version="0.4.2" date="2026-12-18">
       <description>
         <p>Support TALLY opens the new page, buymeacoffee.com/voyd0molnar; the links point to the GitHub account's new name, Voyd0Molnar.</p>
