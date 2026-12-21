@@ -41,6 +41,11 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.6.0" date="2026-12-21">
+      <description>
+        <p>Learns what each tag looks like, so more of its suggestions are right, and says how good they are tag by tag; a tag not worth having can be turned off there.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-21">
       <description>
         <p>TALLY learns from your answers as you go: each picture you mark done helps guess the rest of the folder at once. Guessing with a big library is faster.</p>
