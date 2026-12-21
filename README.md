@@ -19,7 +19,8 @@ Tested on my own tagging convention, not on anyone else's. In theory it works se
 
 - Learns from B.LAIR_QT's library (read only) and from any folders with tags files.
 - Shows how sure it is of each tag, and the pictures of your library it comes from.
-- Measures how good its guesses are on your own library.
+- Measures how good its guesses are on your own library, tag by tag too; a tag
+  not worth having can be turned off there.
 - Learns from your own answers as you go: each picture you mark done helps guess the rest of the folder.
 - Optional WD14 add-on: Danbooru's tags for any picture, even with no library at all.
 - Writes tags files, or moves or copies the pictures with their tags into B.LAIR_QT's folder, and if you like straight into its library.

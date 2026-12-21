@@ -64,6 +64,8 @@ public:
     // pictures reviewed here vote too (learnFrom()), on a copy of it.
     void setTagModel(std::shared_ptr<const TagModel> model);
     void guess(Item &item) const;
+    void guessAll(QVector<Item> &items) const;
+    void tickAgain(Item &item) const;
     // The library's model with the pictures reviewed here added.
     const TagModel *tagModel() const { return m_model.get(); }
     // After a change of the picture's review: reviewed, with tags, it votes

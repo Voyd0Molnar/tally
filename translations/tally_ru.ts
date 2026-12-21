@@ -61,6 +61,10 @@
         <source>WD14 is looking at the pictures</source>
         <translation>WD14 смотрит изображения</translation>
     </message>
+    <message>
+        <source>Learning what the tags look like</source>
+        <translation>Изучаю, как выглядят теги</translation>
+    </message>
 </context>
 <context>
     <name>ReviewModel</name>
@@ -561,6 +565,18 @@ Without a library, the WD14 add-on can suggest Danbooru's tags on its own: WD14 
         <source>Not moved:</source>
         <translation>Не перемещено:</translation>
     </message>
+    <message>
+        <source>Tag by tag…</source>
+        <translation>По тегам…</translation>
+    </message>
+    <message>
+        <source>How good the guesses are for each tag; the ones not worth having can be turned off.</source>
+        <translation>Насколько точны подсказки для каждого тега; бесполезные можно отключить.</translation>
+    </message>
+    <message>
+        <source>None of the %1 most similar pictures has it, but this one looks like those of your library that do.</source>
+        <translation>Его нет ни у одной из %1 самых похожих картинок, но эта похожа на те из вашей библиотеки, у которых он есть.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsDialog</name>
@@ -627,6 +643,81 @@ Without a library, the WD14 add-on can suggest Danbooru's tags on its own: WD14 
     <message>
         <source>Default patterns</source>
         <translation>Шаблоны по умолчанию</translation>
+    </message>
+</context>
+<context>
+    <name>TagQualityDialog</name>
+    <message>
+        <source>Tag by tag</source>
+        <translation>По тегам</translation>
+    </message>
+    <message>
+        <source>Tried on %1 pictures of your library at "Show from" %2%, each guessed without itself. The library's guesses alone, without WD14. A tag few pictures have is measured on those few only.</source>
+        <translation>Проверено на картинках вашей библиотеки (%1) при «Показывать от» %2%, каждая угадана без неё самой. Только подсказки библиотеки, без WD14. Тег, который есть у немногих картинок, проверен только на них.</translation>
+    </message>
+    <message>
+        <source>Find a tag</source>
+        <translation>Найти тег</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Тег</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Картинки</translation>
+    </message>
+    <message>
+        <source>Shown</source>
+        <translation>Показан</translation>
+    </message>
+    <message>
+        <source>Wrong</source>
+        <translation>Неверно</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Верно</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>Найден</translation>
+    </message>
+    <message>
+        <source>The pictures tried that have the tag.</source>
+        <translation>Проверенные картинки, у которых есть этот тег.</translation>
+    </message>
+    <message>
+        <source>How often it was shown.</source>
+        <translation>Сколько раз он был показан.</translation>
+    </message>
+    <message>
+        <source>How often it was shown for a picture that does not have it (or was never given it).</source>
+        <translation>Сколько раз он был показан для картинки, у которой его нет (или которой его не дали).</translation>
+    </message>
+    <message>
+        <source>Of the times it was shown, the share that is right.</source>
+        <translation>Какая доля показов верна.</translation>
+    </message>
+    <message>
+        <source>Of the pictures that have it, the share it was shown for.</source>
+        <translation>Для какой доли картинок с этим тегом он был показан.</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 из %2</translation>
+    </message>
+    <message>
+        <source>Never suggest</source>
+        <translation>Никогда не предлагать</translation>
+    </message>
+    <message>
+        <source>Adds the selected tags to the patterns never suggested (Settings).</source>
+        <translation>Добавляет выбранные теги к шаблонам, которые никогда не предлагаются (Настройки).</translation>
+    </message>
+    <message>
+        <source>Never suggested once you close this: %1. To undo it, remove them from the patterns in Settings.</source>
+        <translation>После закрытия не будут предлагаться: %1. Чтобы отменить, уберите их из шаблонов в Настройках.</translation>
     </message>
 </context>
 </TS>

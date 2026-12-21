@@ -61,6 +61,10 @@
         <source>WD14 is looking at the pictures</source>
         <translation>WD14 ogląda obrazki</translation>
     </message>
+    <message>
+        <source>Learning what the tags look like</source>
+        <translation>Uczę się, jak wyglądają tagi</translation>
+    </message>
 </context>
 <context>
     <name>ReviewModel</name>
@@ -561,6 +565,18 @@ Bez biblioteki dodatek WD14 może sam podpowiadać tagi Danbooru: Dodatek WD14�
         <source>Not moved:</source>
         <translation>Nieprzeniesione:</translation>
     </message>
+    <message>
+        <source>Tag by tag…</source>
+        <translation>Tag po tagu…</translation>
+    </message>
+    <message>
+        <source>How good the guesses are for each tag; the ones not worth having can be turned off.</source>
+        <translation>Jak trafne są podpowiedzi dla każdego tagu; te, które nic nie dają, można wyłączyć.</translation>
+    </message>
+    <message>
+        <source>None of the %1 most similar pictures has it, but this one looks like those of your library that do.</source>
+        <translation>Nie ma go żaden z %1 najbardziej podobnych obrazków, ale ten wygląda jak te z Twojej biblioteki, które go mają.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsDialog</name>
@@ -627,6 +643,81 @@ Bez biblioteki dodatek WD14 może sam podpowiadać tagi Danbooru: Dodatek WD14�
     <message>
         <source>Default patterns</source>
         <translation>Domyślne wzorce</translation>
+    </message>
+</context>
+<context>
+    <name>TagQualityDialog</name>
+    <message>
+        <source>Tag by tag</source>
+        <translation>Tag po tagu</translation>
+    </message>
+    <message>
+        <source>Tried on %1 pictures of your library at "Show from" %2%, each guessed without itself. The library's guesses alone, without WD14. A tag few pictures have is measured on those few only.</source>
+        <translation>Sprawdzone na obrazkach z Twojej biblioteki (%1) przy „Pokaż od” %2%, każdy zgadywany bez samego siebie. Same podpowiedzi z biblioteki, bez WD14. Tag, który ma mało obrazków, jest sprawdzony tylko na tych kilku.</translation>
+    </message>
+    <message>
+        <source>Find a tag</source>
+        <translation>Znajdź tag</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Tag</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Obrazki</translation>
+    </message>
+    <message>
+        <source>Shown</source>
+        <translation>Pokazany</translation>
+    </message>
+    <message>
+        <source>Wrong</source>
+        <translation>Błędnie</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Trafny</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>Znaleziony</translation>
+    </message>
+    <message>
+        <source>The pictures tried that have the tag.</source>
+        <translation>Sprawdzone obrazki, które mają ten tag.</translation>
+    </message>
+    <message>
+        <source>How often it was shown.</source>
+        <translation>Ile razy został pokazany.</translation>
+    </message>
+    <message>
+        <source>How often it was shown for a picture that does not have it (or was never given it).</source>
+        <translation>Ile razy został pokazany przy obrazku, który go nie ma (albo nikt mu go nie nadał).</translation>
+    </message>
+    <message>
+        <source>Of the times it was shown, the share that is right.</source>
+        <translation>Jaka część pokazań była trafna.</translation>
+    </message>
+    <message>
+        <source>Of the pictures that have it, the share it was shown for.</source>
+        <translation>Przy jakiej części obrazków, które go mają, został pokazany.</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 z %2</translation>
+    </message>
+    <message>
+        <source>Never suggest</source>
+        <translation>Nigdy nie podpowiadaj</translation>
+    </message>
+    <message>
+        <source>Adds the selected tags to the patterns never suggested (Settings).</source>
+        <translation>Dodaje wybrane tagi do wzorców, których TALLY nigdy nie podpowiada (Ustawienia).</translation>
+    </message>
+    <message>
+        <source>Never suggested once you close this: %1. To undo it, remove them from the patterns in Settings.</source>
+        <translation>Po zamknięciu tego okna nie będą podpowiadane: %1. Aby to cofnąć, usuń je z wzorców w Ustawieniach.</translation>
     </message>
 </context>
 </TS>

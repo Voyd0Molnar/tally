@@ -113,8 +113,11 @@ B.LAIR_QT, zmiana tagów plików, które już są w bibliotece.
 
 ### 0.2 — lepsze zgadywanie
 
-- Klasyfikator dla każdego częstego tagu (regresja logistyczna na wektorach
-  CLIP), łączony z sąsiadami. Pomaga na tagi rzadkie albo rozproszone.
+- **Zrobione:** klasyfikator dla każdego tagu (regresja grzbietowa na wektorach
+  CLIP, wszystkie tagi naraz), łączony z sąsiadami regresją logistyczną; od
+  150 obrazków. Trafność wyraźnie w górę, ale tagi z 2–4 obrazków dalej
+  znajduje rzadko: na nie lepszy jest WD14.
+- **Zrobione:** trafność tag po tagu, z „Nigdy nie podpowiadaj”.
 - Opcjonalny drugi model: tagger WD14 (ONNX) ze słownikiem Danbooru, dla tagów,
   których biblioteka jeszcze nie ma. Wyłączony domyślnie, pobierany na żądanie.
 - Wiersz poleceń: `tally suggest <folder> --json`, `tally accept

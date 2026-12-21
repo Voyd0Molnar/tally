@@ -61,6 +61,10 @@
         <source>WD14 is looking at the pictures</source>
         <translation>WD14 ser på billederne</translation>
     </message>
+    <message>
+        <source>Learning what the tags look like</source>
+        <translation>Lærer, hvordan taggene ser ud</translation>
+    </message>
 </context>
 <context>
     <name>ReviewModel</name>
@@ -561,6 +565,18 @@ Uden bibliotek kan WD14-tilføjelsen selv foreslå Danbooru-tags: WD14-tilføjel
         <source>Not moved:</source>
         <translation>Ikke flyttet:</translation>
     </message>
+    <message>
+        <source>Tag by tag…</source>
+        <translation>Tag for tag…</translation>
+    </message>
+    <message>
+        <source>How good the guesses are for each tag; the ones not worth having can be turned off.</source>
+        <translation>Hvor gode forslagene er for hvert tag; dem, der ikke er noget værd, kan slås fra.</translation>
+    </message>
+    <message>
+        <source>None of the %1 most similar pictures has it, but this one looks like those of your library that do.</source>
+        <translation>Ingen af de %1 mest lignende billeder har det, men dette ligner dem i dit bibliotek, der har det.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsDialog</name>
@@ -627,6 +643,81 @@ Uden bibliotek kan WD14-tilføjelsen selv foreslå Danbooru-tags: WD14-tilføjel
     <message>
         <source>Default patterns</source>
         <translation>Standardmønstre</translation>
+    </message>
+</context>
+<context>
+    <name>TagQualityDialog</name>
+    <message>
+        <source>Tag by tag</source>
+        <translation>Tag for tag</translation>
+    </message>
+    <message>
+        <source>Tried on %1 pictures of your library at "Show from" %2%, each guessed without itself. The library's guesses alone, without WD14. A tag few pictures have is measured on those few only.</source>
+        <translation>Prøvet på %1 billeder fra dit bibliotek ved „Vis fra“ %2 %, hvert gættet uden sig selv. Kun bibliotekets forslag, uden WD14. Et tag, som få billeder har, er kun målt på de få.</translation>
+    </message>
+    <message>
+        <source>Find a tag</source>
+        <translation>Find et tag</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Tag</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Billeder</translation>
+    </message>
+    <message>
+        <source>Shown</source>
+        <translation>Vist</translation>
+    </message>
+    <message>
+        <source>Wrong</source>
+        <translation>Forkert</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Rigtigt</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>Fundet</translation>
+    </message>
+    <message>
+        <source>The pictures tried that have the tag.</source>
+        <translation>De prøvede billeder, der har tagget.</translation>
+    </message>
+    <message>
+        <source>How often it was shown.</source>
+        <translation>Hvor ofte det blev vist.</translation>
+    </message>
+    <message>
+        <source>How often it was shown for a picture that does not have it (or was never given it).</source>
+        <translation>Hvor ofte det blev vist for et billede, der ikke har det (eller aldrig har fået det).</translation>
+    </message>
+    <message>
+        <source>Of the times it was shown, the share that is right.</source>
+        <translation>Hvor stor en del af visningerne der er rigtig.</translation>
+    </message>
+    <message>
+        <source>Of the pictures that have it, the share it was shown for.</source>
+        <translation>Hvor stor en del af billederne med tagget det blev vist for.</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 af %2</translation>
+    </message>
+    <message>
+        <source>Never suggest</source>
+        <translation>Foreslå aldrig</translation>
+    </message>
+    <message>
+        <source>Adds the selected tags to the patterns never suggested (Settings).</source>
+        <translation>Føjer de valgte tags til mønstrene, der aldrig foreslås (Indstillinger).</translation>
+    </message>
+    <message>
+        <source>Never suggested once you close this: %1. To undo it, remove them from the patterns in Settings.</source>
+        <translation>Foreslås ikke mere, når du lukker dette: %1. Fjern dem fra mønstrene i Indstillinger for at fortryde.</translation>
     </message>
 </context>
 </TS>

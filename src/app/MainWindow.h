@@ -44,6 +44,7 @@ private:
     void openFolder(const QString &folder);
     void chooseFolder();
     void openSettings();
+    void openTagQuality();
     void saveTags();
     void addToBlairqt();
     void editWd14();
@@ -101,6 +102,7 @@ private:
     std::shared_ptr<const TagModel> m_tagModel;
     QVector<TagModel::Trial> m_trials;
     QVector<QPair<int, QVector<Wd14Tag>>> m_wd14Samples;
+    QVector<TagModel::Guess> m_wd14Guesses;   // the library's for the same pictures
     bool m_rescanAfterLearning = false;
     Download *m_download = nullptr;
     QString m_folder;
@@ -122,6 +124,7 @@ private:
     QLabel *m_thresholdLabel = nullptr;
     QLabel *m_confidentLabel = nullptr;
     QLabel *m_quality = nullptr;
+    QPushButton *m_tagQuality = nullptr;
     QListView *m_grid = nullptr;
     QLabel *m_preview = nullptr;
     QLabel *m_fileLabel = nullptr;

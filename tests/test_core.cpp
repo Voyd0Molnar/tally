@@ -24,6 +24,7 @@
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QTemporaryDir>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
@@ -642,6 +643,235 @@ private slots:
         QCOMPARE(model.indexOf(QStringLiteral("/new/fox.jpg")), -1);
         QCOMPARE(model.indexOf(QStringLiteral("/moved/fox.jpg")), 4);
         QCOMPARE(model.picture(4).path, QStringLiteral("/moved/fox.jpg"));
+    }
+
+    // Pictures of a tag share a direction, too faint for the nearest
+    // neighbours alone; the classifier finds it.
+    void tagsAreLearntByTheirLook()
+    {
+        QRandomGenerator rng(11);
+        const int dim = 32, n = 400;
+        const auto library = [&](bool random) {
+            QVector<TaggedPicture> pics;
+            std::vector<float> flat;
+            for (int i = 0; i < n; ++i) {
+                std::vector<float> v(static_cast<size_t>(dim));
+                QStringList tags;
+                float norm = 0;
+                for (float &x : v)
+                    x = float(rng.generateDouble() * 2 - 1);
+                for (int t = 0; t < 6; ++t) {
+                    if (random ? rng.bounded(6) == 0 : v[size_t(t)] > 0.7f)
+                        tags.append(QStringLiteral("tag%1").arg(t));
+                }
+                for (float x : v)
+                    norm += x * x;
+                for (float &x : v)
+                    x /= std::sqrt(norm);
+                flat.insert(flat.end(), v.begin(), v.end());
+                pics.append({QStringLiteral("/l%1").arg(i), QStringLiteral("folder"), tags});
+            }
+            return TagModel(pics, flat, dim, {});
+        };
+        TagModel model = library(false);
+        const auto before = TagModel::quality(model.trials(), 0.5f);
+        model.learnTags();
+        QVERIFY(model.knowsTags());
+        const auto after = TagModel::quality(model.trials(), 0.5f);
+        QVERIFY2(after.recall > before.recall + 0.2 && after.precision > 0.75,
+                 qPrintable(QStringLiteral("%1/%2 -> %3/%4").arg(before.precision).arg(before.recall)
+                                .arg(after.precision).arg(after.recall)));
+
+        // Tags given at random cannot be guessed: a picture measured with
+        // its own tags known would seem to.
+        TagModel noise = library(true);
+        noise.learnTags();
+        QVERIFY(noise.knowsTags());
+        QVERIFY(TagModel::quality(noise.trials(), 0.5f).recall < 0.05);
+
+        // Too small a library: the neighbours alone, as before.
+        noise.learnTags(n + 1);
+        QVERIFY(!noise.knowsTags());
+
+        // A picture reviewed meanwhile, right next to the one asked about,
+        // outweighs what the library says; far from it, it changes nothing.
+        int asked = 0;
+        while (asked < n - 1 && model.guess(model.vector(asked), {}, asked).tags.isEmpty())
+            ++asked;
+        const std::vector<float> query(model.vector(asked), model.vector(asked) + dim);
+        std::vector<float> opposite = query;
+        for (float &x : opposite)
+            x = -x;
+        const auto alone = model.guess(query.data(), {}, asked);
+        model.add({QStringLiteral("/far"), QStringLiteral("reviewed"), {"far"}}, opposite.data());
+        const auto still = model.guess(query.data(), {}, asked);
+        QCOMPARE(still.tags.size(), alone.tags.size());
+        const int i = model.add({QStringLiteral("/new"), QStringLiteral("reviewed"), {"new"}}, query.data());
+        const auto now = model.guess(query.data(), {}, asked);
+        QCOMPARE(now.tags.first().tag, QStringLiteral("new"));
+        QVERIFY(now.tags.first().confidence > 0.8f);
+        QCOMPARE(now.tags.first().support, QVector<int>{i});
+        for (const auto &s : now.tags)
+            QVERIFY(s.confidence <= 1.0001f);
+        // The library's word shrinks to its part of the vote.
+        QVERIFY(!alone.tags.isEmpty());
+        for (const auto &s : alone.tags) {
+            for (const auto &t : now.tags) {
+                if (t.tag == s.tag)
+                    QVERIFY(t.confidence < 0.5f * s.confidence);
+            }
+        }
+    }
+
+    // A tag no other picture has cannot be guessed, however little is asked.
+    void classifierLeavesThePictureOut()
+    {
+        QRandomGenerator rng(5);
+        const int dim = 16, n = 80;
+        std::vector<float> flat;
+        QVector<QVector<int>> tags;
+        for (int i = 0; i < n; ++i) {
+            std::vector<float> v(static_cast<size_t>(dim));
+            float norm = 0;
+            for (float &x : v) {
+                x = float(rng.generateDouble() * 2 - 1);
+                norm += x * x;
+            }
+            tags.append(v[0] > 0 ? QVector<int>{0} : QVector<int>{1});
+            for (float x : v)
+                flat.push_back(x / std::sqrt(norm));
+        }
+        tags[7].append(2);
+        const auto none = [](int) { return TagClassifier::Votes(); };
+        const auto c = TagClassifier::learn(flat.data(), dim, tags, {"right", "left", "only"}, none);
+        QVERIFY(c);
+        const auto names = [&](const QVector<int> *own) {
+            QStringList out;
+            for (const auto &e : c->estimate(flat.data() + 7 * dim, {}, own, 1e-9f))
+                out.append(c->names()[e.tag]);
+            return out;
+        };
+        QVERIFY(names(nullptr).contains(QStringLiteral("only")));
+        QCOMPARE(names(&tags[7]).size(), 2);
+        QVERIFY(!names(&tags[7]).contains(QStringLiteral("only")));
+
+        // Nothing to learn from: no classifier, not a senseless one.
+        QVERIFY(!TagClassifier::learn(flat.data(), dim, QVector<QVector<int>>(n), {"right"}, none));
+        QVERIFY(!TagClassifier::learn(flat.data(), dim, QVector<QVector<int>>(n, {0}), {"all"}, none));
+        QVERIFY(!TagClassifier::learn(flat.data(), dim, {}, {}, none));
+    }
+
+    // Tags easy to tell apart, few of them: the fit once swung back and
+    // forth between two answers here and nothing was suggested.
+    void fitSettlesOnEasyTags()
+    {
+        for (int kinds : {2, 3, 4, 6, 10}) {
+            QRandomGenerator rng{quint32(kinds)};
+            const int dim = 24, n = 200;
+            QVector<TaggedPicture> pics;
+            std::vector<float> flat;
+            for (int i = 0; i < n; ++i) {
+                std::vector<float> v(static_cast<size_t>(dim), 0.6f);
+                const int k = int(rng.bounded(kinds));
+                v[size_t(k)] += 1;
+                float norm = 0;
+                for (float &x : v) {
+                    x += float(rng.generateDouble() * 0.6 - 0.3);
+                    norm += x * x;
+                }
+                for (float x : v)
+                    flat.push_back(x / std::sqrt(norm));
+                pics.append({QStringLiteral("/e%1").arg(i), QStringLiteral("folder"),
+                             {QStringLiteral("kind%1").arg(k), QStringLiteral("rare%1").arg(rng.bounded(60))}});
+            }
+            TagModel model(pics, flat, dim, {});
+            model.learnTags();
+            QVERIFY(model.knowsTags());
+            const auto q = TagModel::quality(model.trials(), 0.5f);
+            QVERIFY2(q.precision > 0.95 && q.recall > 0.45,
+                     qPrintable(QStringLiteral("%1 kinds: %2/%3").arg(kinds).arg(q.precision).arg(q.recall)));
+        }
+    }
+
+    // Libraries of every kind: groups tight and loose, tags dependable or
+    // not, few or many. Learnt tags may not do clearly worse than the
+    // neighbours alone (a fit that went astray once showed nothing at all).
+    void tagsLearntAreNoWorseThanNeighbours()
+    {
+        const int dim = 32, n = 200;
+        for (int seed = 0; seed < 24; ++seed) {
+            QRandomGenerator rng(quint32(seed) + 100);
+            const int groups = 2 + seed % 8 * 3;
+            const double loose = (seed % 3 + 1) * 0.25, kept = seed % 2 ? 1.0 : 0.7;
+            std::vector<std::vector<double>> centre(static_cast<size_t>(groups), std::vector<double>(static_cast<size_t>(dim)));
+            for (auto &c : centre) {
+                for (double &x : c)
+                    x = rng.generateDouble() * 2 - 1 + 1;   // all to one side, as CLIP's are
+            }
+            QVector<TaggedPicture> pics;
+            std::vector<float> flat;
+            for (int i = 0; i < n; ++i) {
+                const int g = int(rng.bounded(groups));
+                std::vector<float> v(static_cast<size_t>(dim));
+                float norm = 0;
+                for (int d = 0; d < dim; ++d) {
+                    v[size_t(d)] = float(centre[size_t(g)][size_t(d)] + loose * (rng.generateDouble() * 2 - 1));
+                    norm += v[size_t(d)] * v[size_t(d)];
+                }
+                for (float x : v)
+                    flat.push_back(x / std::sqrt(norm));
+                QStringList tags{QStringLiteral("any%1").arg(rng.bounded(50))};
+                for (int t = 0; t < 3; ++t) {
+                    if (rng.generateDouble() < kept)
+                        tags.append(QStringLiteral("group%1_%2").arg(g).arg(t));
+                }
+                pics.append({QStringLiteral("/l%1").arg(i), QStringLiteral("folder"), tags});
+            }
+            TagModel model(pics, flat, dim, {});
+            const auto alone = model.trials();
+            model.learnTags();
+            QVERIFY2(model.knowsTags(), qPrintable(QString::number(seed)));
+            const auto learnt = model.trials();
+            // Precision and recall in one, at a threshold and at its best:
+            // here the neighbours are as good as can be (the groups are
+            // apart, the tags missing at random), so the best stays the same.
+            const auto at = [](const QVector<TagModel::Trial> &t, float threshold) {
+                const auto q = TagModel::quality(t, threshold);
+                return 2 * q.precision * q.recall / (q.precision + q.recall + 1e-9);
+            };
+            const auto best = [&](const QVector<TagModel::Trial> &t) {
+                double most = 0;
+                for (int percent = 10; percent <= 95; percent += 5)
+                    most = std::max(most, at(t, float(percent) / 100));
+                return most;
+            };
+            QVERIFY2(best(learnt) > best(alone) - 0.02 && at(learnt, 0.35f) > at(alone, 0.35f) - 0.08,
+                     qPrintable(QStringLiteral("%1: best %2 -> %3, at 35% %4 -> %5").arg(seed).arg(best(alone))
+                                    .arg(best(learnt)).arg(at(alone, 0.35f)).arg(at(learnt, 0.35f))));
+        }
+    }
+
+    void qualityTagByTag()
+    {
+        TagModel::Trial a, b;
+        a.truth = {"cat", "ears"};
+        a.guess = {{"cat", 0.9f, {}, 0.9f, 0}, {"dog", 0.6f, {}, 0.6f, 0}, {"ears", 0.2f, {}, 0.2f, 0}};
+        b.truth = {"cat"};
+        b.guess = {{"dog", 0.5f, {}, 0.5f, 0}, {"ears", 0.4f, {}, 0.4f, 0}};
+        const auto q = TagModel::tagQuality({a, b}, 0.35f);
+        QCOMPARE(q.size(), 3);
+        QCOMPARE(q[0].tag, QStringLiteral("dog"));   // wrong twice
+        QCOMPARE(q[0].real, 0);
+        QCOMPARE(q[0].shown, 2);
+        QCOMPARE(q[0].right, 0);
+        QCOMPARE(q[1].tag, QStringLiteral("ears"));
+        QCOMPARE(q[1].real, 1);
+        QCOMPARE(q[1].shown, 1);
+        QCOMPARE(q[2].tag, QStringLiteral("cat"));
+        QCOMPARE(q[2].real, 2);
+        QCOMPARE(q[2].shown, 1);
+        QCOMPARE(q[2].right, 1);
+        QVERIFY(TagModel::tagQuality({}, 0.35f).isEmpty());
     }
 
     void cacheKeepsVectorsAndReviews()

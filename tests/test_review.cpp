@@ -9,8 +9,12 @@
 
 #include "ReviewModel.h"
 #include "Sidecar.h"
+#include "TagQualityDialog.h"
 
 #include <QElapsedTimer>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QTableWidget>
 #include <QRandomGenerator>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -36,7 +40,8 @@ std::vector<float> randomUnit(QRandomGenerator &rng, int dim, const std::vector<
     return v;
 }
 
-std::shared_ptr<const TagModel> randomLibrary(QRandomGenerator &rng, int pictures, int dim, int neighbours)
+std::shared_ptr<const TagModel> randomLibrary(QRandomGenerator &rng, int pictures, int dim, int neighbours,
+                                             bool learnTags = false)
 {
     QVector<TaggedPicture> pics;
     std::vector<float> flat;
@@ -54,6 +59,8 @@ std::shared_ptr<const TagModel> randomLibrary(QRandomGenerator &rng, int picture
     TagModel::Params p;
     p.neighbours = neighbours;
     model.setParams(p);
+    if (learnTags)
+        model.learnTags();
     return std::make_shared<const TagModel>(std::move(model));
 }
 
@@ -285,6 +292,68 @@ private slots:
         QVERIFY(tagsOf(model.item(2)).contains(QStringLiteral("fox")));
     }
 
+    // "Never suggest" and learning again: a picture opened but not changed
+    // does not keep the refused tag ticked; one the user changed does.
+    void learntAgainTicksAgain()
+    {
+        ReviewModel model;
+        model.setConfident(0.3f);
+        model.setTagModel(library());
+        auto cats = foxes();
+        for (auto &it : cats)
+            it.vector = near(0, 0.1f);
+        model.append(cats);
+        model.start(model.item(0), 0.3f);
+        model.start(model.item(1), 0.3f);
+        model.item(1).touched = true;
+        QVERIFY(model.item(0).accepted.contains(QStringLiteral("cat")));
+
+        const auto old = library();
+        QVector<TaggedPicture> pics;
+        std::vector<float> flat;
+        for (int i = 0; i < old->size(); ++i) {
+            pics.append(old->picture(i));
+            flat.insert(flat.end(), old->vector(i), old->vector(i) + old->dim());
+        }
+        model.setTagModel(std::make_shared<const TagModel>(pics, flat, 4, QVector<QByteArray>(),
+                                                           TagFilter({QStringLiteral("cat")})));
+        QVERIFY(!tagsOf(model.item(0)).contains(QStringLiteral("cat")));
+        QVERIFY(!model.item(0).accepted.contains(QStringLiteral("cat")));
+        QVERIFY(model.item(1).accepted.contains(QStringLiteral("cat")));
+    }
+
+    void tagByTagDialogRefusesTheOnesChosen()
+    {
+        const auto row = [](const char *tag, int real, int shown, int right) {
+            return TagModel::TagQuality{QString::fromLatin1(tag), real, shown, right};
+        };
+        TagQualityDialog dialog({row("often_wrong", 9, 10, 1), row("good", 9, 10, 10), row("rare", 100, 0, 0)}, 200, 35);
+        auto *table = dialog.findChild<QTableWidget *>();
+        QPushButton *never = nullptr;
+        for (auto *b : dialog.findChildren<QPushButton *>()) {
+            if (b->text().contains(QStringLiteral("Never")))
+                never = b;
+        }
+        QVERIFY(table && never);
+        QCOMPARE(table->rowCount(), 3);
+        QCOMPARE(table->item(0, 0)->text(), QStringLiteral("often_wrong"));   // most wrong first
+        QVERIFY(!never->isEnabled());
+        // Sorted as numbers: 100 after 9.
+        table->sortItems(1, Qt::DescendingOrder);
+        QCOMPARE(table->item(0, 0)->text(), QStringLiteral("rare"));
+        // Never shown: no share of right ones, the last.
+        table->sortItems(4, Qt::DescendingOrder);
+        QCOMPARE(table->item(0, 0)->text(), QStringLiteral("good"));
+        QCOMPARE(table->item(2, 0)->text(), QStringLiteral("rare"));
+        // Selected and then filtered out of sight: not refused with the rest.
+        table->selectAll();
+        dialog.findChild<QLineEdit *>()->setText(QStringLiteral("often wrong"));
+        never->click();
+        QCOMPARE(dialog.refused(), QStringList{QStringLiteral("often_wrong")});
+        QCOMPARE(table->rowCount(), 2);
+        QVERIFY(!never->isEnabled());
+    }
+
     // Random reviews, retags, skips and moves: every picture still to review
     // must end up guessed exactly as from scratch.
     void randomReviewsMatchAFreshGuess()
@@ -292,7 +361,11 @@ private slots:
         for (quint32 seed = 1; seed <= 20; ++seed) {
             QRandomGenerator rng(seed);
             const int dim = 8;
-            const auto lib = randomLibrary(rng, int(rng.bounded(0, 30)), dim, int(rng.bounded(1, 8)));
+            // Every other library big enough to learn what the tags look like.
+            const bool big = seed % 2 == 0;
+            const auto lib = randomLibrary(rng, int(big ? rng.bounded(160, 220) : rng.bounded(0, 30)), dim,
+                                           int(rng.bounded(1, 8)), true);
+            QCOMPARE(lib->knowsTags(), big);
             const auto centre = randomUnit(rng, dim);
             QVector<ReviewModel::Item> items;
             for (int i = 0; i < 40; ++i) {
@@ -354,7 +427,11 @@ private slots:
     {
         QRandomGenerator rng(7);
         const int dim = 512;
-        const auto lib = randomLibrary(rng, 5000, dim, 10);
+        QElapsedTimer learning;
+        learning.start();
+        const auto lib = randomLibrary(rng, 5000, dim, 10, true);
+        QVERIFY(lib->knowsTags());
+        qInfo() << "5000 pictures learnt in" << learning.elapsed() << "ms";
         const auto evening = randomUnit(rng, dim);
         QVector<ReviewModel::Item> items;
         for (int i = 0; i < 500; ++i) {

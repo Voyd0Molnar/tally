@@ -41,6 +41,13 @@ The two sliders:
 - **Tick from** (70%): tags this sure are ticked already when you first open
   a picture.
 
+**Tag by tag…**, next to the line that says how good the guesses are, says it
+for each tag: how often it was shown, how often wrongly, how many of its
+pictures were found. The ones most often wrong come first; a click on a
+heading sorts by it. Select tags not worth having and **Never suggest**: TALLY
+learns again without them. They join the patterns in **Settings**, and leaving
+them out there brings them back.
+
 Tick and untick (Space), add a tag by hand (with completion from your
 library's tags; spaces become `_`), then:
 

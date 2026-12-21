@@ -16,6 +16,7 @@
 #include "Mover.h"
 #include "Sidecar.h"
 #include "Support.h"
+#include "TagQualityDialog.h"
 #include "TagFilter.h"
 
 #include <QAction>
@@ -31,6 +32,7 @@
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QKeySequence>
+#include <QRegularExpression>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
@@ -288,7 +290,14 @@ void MainWindow::buildUi()
     auto *rl = new QVBoxLayout(right);
     m_quality = new QLabel(right);
     m_quality->setWordWrap(true);
-    rl->addWidget(m_quality);
+    auto *quality = new QHBoxLayout;
+    quality->addWidget(m_quality, 1);
+    m_tagQuality = new QPushButton(tr("Tag by tag…"), right);
+    m_tagQuality->setToolTip(tr("How good the guesses are for each tag; the ones not worth having can be turned off."));
+    m_tagQuality->setEnabled(false);
+    connect(m_tagQuality, &QPushButton::clicked, this, &MainWindow::openTagQuality);
+    quality->addWidget(m_tagQuality, 0, Qt::AlignTop);
+    rl->addLayout(quality);
     m_fileLabel = new QLabel(right);
     m_fileLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     rl->addWidget(m_fileLabel);
@@ -393,6 +402,8 @@ void MainWindow::setBusy(bool busy)
     m_saveAction->setEnabled(!busy);
     m_moveAction->setEnabled(!busy);
     m_wd14Action->setEnabled(!busy);
+    // It learns again when tags are refused there.
+    m_tagQuality->setEnabled(!busy && !m_trials.isEmpty());
     m_progress->setVisible(busy || m_background);
     m_stop->setVisible(busy || m_background);
     if (!busy && !m_background)
@@ -466,6 +477,9 @@ void MainWindow::onLearnt(std::shared_ptr<const TagModel> model, const QVector<T
     m_tagModel = std::move(model);
     m_trials = trials;
     m_wd14Samples = report.wd14Samples;
+    m_wd14Guesses.clear();
+    for (const auto &sample : m_wd14Samples)
+        m_wd14Guesses.append(m_tagModel->guess(m_tagModel->vector(sample.first), {}, sample.first));
     m_model->setTagModel(m_tagModel);
 
     QStringList vocabulary;
@@ -619,6 +633,23 @@ void MainWindow::openSettings()
         startLearning();
 }
 
+void MainWindow::openTagQuality()
+{
+    if (m_busy || m_trials.isEmpty())
+        return;
+    TagQualityDialog dialog(TagModel::tagQuality(m_trials, threshold()), int(m_trials.size()), m_threshold->value(), this);
+    dialog.exec();
+    if (dialog.refused().isEmpty())
+        return;
+    QSettings s;
+    QStringList patterns = s.value(QStringLiteral("learn/metaPatterns"), TagFilter::defaultPatterns()).toStringList();
+    for (const QString &tag : dialog.refused())
+        patterns.append(QRegularExpression::escape(tag));
+    patterns.removeDuplicates();
+    s.setValue(QStringLiteral("learn/metaPatterns"), patterns);
+    startLearning();
+}
+
 int MainWindow::currentRow() const
 {
     const QModelIndex i = m_grid->currentIndex();
@@ -738,6 +769,9 @@ void MainWindow::fillTags()
             QStringList tips;
             if (it.guess.duplicateOf >= 0)
                 tips.append(tr("The same file in the library has it."));
+            else if (s.fromLibrary > 0 && s.support.isEmpty())
+                tips.append(tr("None of the %1 most similar pictures has it, but this one looks like those of your "
+                               "library that do.").arg(voters));
             else if (s.fromLibrary > 0)
                 tips.append(tr("%1 of the %2 most similar pictures have it.").arg(s.support.size()).arg(voters));
             if (s.fromWd14 > 0) {
@@ -912,6 +946,7 @@ void MainWindow::step(int delta)
 
 void MainWindow::updateQuality()
 {
+    m_tagQuality->setEnabled(!m_busy && !m_trials.isEmpty());
     if (!m_tagModel) {
         m_quality->setText(tr("Learning from your library…"));
         return;
@@ -936,9 +971,10 @@ void MainWindow::updateQuality()
         // The same pictures guessed three ways, each without itself.
         QVector<TagModel::Trial> library, wd14, both;
         const float characters = m_model->characterThreshold();
-        for (const auto &[i, tags] : m_wd14Samples) {
+        for (int k = 0; k < m_wd14Samples.size(); ++k) {
+            const auto &[i, tags] = m_wd14Samples[k];
             const QSet<QString> truth(m_tagModel->usableTags(i).begin(), m_tagModel->usableTags(i).end());
-            const TagModel::Guess g = m_tagModel->guess(m_tagModel->vector(i), {}, i);
+            const TagModel::Guess &g = m_wd14Guesses[k];
             library.append({truth, g.tags});
             wd14.append({truth, TagModel::mix({}, tags, m_tagModel->filter(), characters)});
             both.append({truth, TagModel::mix(g, tags, m_tagModel->filter(), characters)});

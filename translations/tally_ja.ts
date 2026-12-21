@@ -61,6 +61,10 @@
         <source>WD14 is looking at the pictures</source>
         <translation>WD14 が画像を見ています</translation>
     </message>
+    <message>
+        <source>Learning what the tags look like</source>
+        <translation>タグの見た目を学習中</translation>
+    </message>
 </context>
 <context>
     <name>ReviewModel</name>
@@ -561,6 +565,18 @@ Without a library, the WD14 add-on can suggest Danbooru's tags on its own: WD14 
         <source>Not moved:</source>
         <translation>移動できなかったもの:</translation>
     </message>
+    <message>
+        <source>Tag by tag…</source>
+        <translation>タグ別…</translation>
+    </message>
+    <message>
+        <source>How good the guesses are for each tag; the ones not worth having can be turned off.</source>
+        <translation>タグごとの推測の正確さ。役に立たないものは提案しないようにできます。</translation>
+    </message>
+    <message>
+        <source>None of the %1 most similar pictures has it, but this one looks like those of your library that do.</source>
+        <translation>最も似ている %1 枚の画像にはありませんが、この画像はライブラリ内でこのタグを持つ画像に似ています。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsDialog</name>
@@ -627,6 +643,81 @@ Without a library, the WD14 add-on can suggest Danbooru's tags on its own: WD14 
     <message>
         <source>Default patterns</source>
         <translation>既定のパターン</translation>
+    </message>
+</context>
+<context>
+    <name>TagQualityDialog</name>
+    <message>
+        <source>Tag by tag</source>
+        <translation>タグ別</translation>
+    </message>
+    <message>
+        <source>Tried on %1 pictures of your library at "Show from" %2%, each guessed without itself. The library's guesses alone, without WD14. A tag few pictures have is measured on those few only.</source>
+        <translation>ライブラリの画像 %1 枚で、「表示」%2% 以上で確認しました。各画像はそれ自身を除いて推測しています。ライブラリの推測のみで、WD14 は含みません。少数の画像にしかないタグは、その数枚だけで測っています。</translation>
+    </message>
+    <message>
+        <source>Find a tag</source>
+        <translation>タグを探す</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>タグ</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>画像</translation>
+    </message>
+    <message>
+        <source>Shown</source>
+        <translation>表示</translation>
+    </message>
+    <message>
+        <source>Wrong</source>
+        <translation>誤り</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>正解</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>発見</translation>
+    </message>
+    <message>
+        <source>The pictures tried that have the tag.</source>
+        <translation>確認した画像のうち、このタグを持つもの。</translation>
+    </message>
+    <message>
+        <source>How often it was shown.</source>
+        <translation>表示された回数。</translation>
+    </message>
+    <message>
+        <source>How often it was shown for a picture that does not have it (or was never given it).</source>
+        <translation>このタグを持たない（または付け忘れた）画像に表示された回数。</translation>
+    </message>
+    <message>
+        <source>Of the times it was shown, the share that is right.</source>
+        <translation>表示された回数のうち、正しかった割合。</translation>
+    </message>
+    <message>
+        <source>Of the pictures that have it, the share it was shown for.</source>
+        <translation>このタグを持つ画像のうち、表示された割合。</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%2 中 %1</translation>
+    </message>
+    <message>
+        <source>Never suggest</source>
+        <translation>提案しない</translation>
+    </message>
+    <message>
+        <source>Adds the selected tags to the patterns never suggested (Settings).</source>
+        <translation>選択したタグを、提案しないパターン（設定）に追加します。</translation>
+    </message>
+    <message>
+        <source>Never suggested once you close this: %1. To undo it, remove them from the patterns in Settings.</source>
+        <translation>このウィンドウを閉じると提案されなくなります: %1。元に戻すには、設定のパターンから削除してください。</translation>
     </message>
 </context>
 </TS>

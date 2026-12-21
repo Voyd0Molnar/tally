@@ -61,6 +61,10 @@
         <source>WD14 is looking at the pictures</source>
         <translation>WD14 正在查看图片</translation>
     </message>
+    <message>
+        <source>Learning what the tags look like</source>
+        <translation>正在学习各标签的样子</translation>
+    </message>
 </context>
 <context>
     <name>ReviewModel</name>
@@ -561,6 +565,18 @@ Without a library, the WD14 add-on can suggest Danbooru's tags on its own: WD14 
         <source>Not moved:</source>
         <translation>未移动：</translation>
     </message>
+    <message>
+        <source>Tag by tag…</source>
+        <translation>逐个标签…</translation>
+    </message>
+    <message>
+        <source>How good the guesses are for each tag; the ones not worth having can be turned off.</source>
+        <translation>每个标签的猜测有多准；没有用的可以关掉。</translation>
+    </message>
+    <message>
+        <source>None of the %1 most similar pictures has it, but this one looks like those of your library that do.</source>
+        <translation>最相似的 %1 张图片都没有它，但这张看起来像图库中有它的那些图片。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsDialog</name>
@@ -627,6 +643,81 @@ Without a library, the WD14 add-on can suggest Danbooru's tags on its own: WD14 
     <message>
         <source>Default patterns</source>
         <translation>默认模式</translation>
+    </message>
+</context>
+<context>
+    <name>TagQualityDialog</name>
+    <message>
+        <source>Tag by tag</source>
+        <translation>逐个标签</translation>
+    </message>
+    <message>
+        <source>Tried on %1 pictures of your library at "Show from" %2%, each guessed without itself. The library's guesses alone, without WD14. A tag few pictures have is measured on those few only.</source>
+        <translation>在图库的 %1 张图片上测试，“显示 ≥”%2%，猜每张时都不用它自己。只算图库的猜测，不含 WD14。只有少数图片有的标签，也只在这几张上测量。</translation>
+    </message>
+    <message>
+        <source>Find a tag</source>
+        <translation>查找标签</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>标签</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>图片</translation>
+    </message>
+    <message>
+        <source>Shown</source>
+        <translation>显示</translation>
+    </message>
+    <message>
+        <source>Wrong</source>
+        <translation>错误</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>正确</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>找到</translation>
+    </message>
+    <message>
+        <source>The pictures tried that have the tag.</source>
+        <translation>测试过的图片中有该标签的数量。</translation>
+    </message>
+    <message>
+        <source>How often it was shown.</source>
+        <translation>显示了多少次。</translation>
+    </message>
+    <message>
+        <source>How often it was shown for a picture that does not have it (or was never given it).</source>
+        <translation>对没有该标签（或从未加上）的图片显示了多少次。</translation>
+    </message>
+    <message>
+        <source>Of the times it was shown, the share that is right.</source>
+        <translation>显示的次数中正确的比例。</translation>
+    </message>
+    <message>
+        <source>Of the pictures that have it, the share it was shown for.</source>
+        <translation>有该标签的图片中，显示了它的比例。</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Never suggest</source>
+        <translation>不再建议</translation>
+    </message>
+    <message>
+        <source>Adds the selected tags to the patterns never suggested (Settings).</source>
+        <translation>把所选标签加入从不建议的规则（设置）。</translation>
+    </message>
+    <message>
+        <source>Never suggested once you close this: %1. To undo it, remove them from the patterns in Settings.</source>
+        <translation>关闭此窗口后不再建议：%1。要撤销，请在设置的规则中删除它们。</translation>
     </message>
 </context>
 </TS>

@@ -10,6 +10,7 @@
 #include "Preprocess.h"
 #include "Sidecar.h"
 
+#include <QtConcurrent/QtConcurrentMap>
 #include <QApplication>
 #include <QFileInfo>
 #include <QPainter>
@@ -72,8 +73,7 @@ void ReviewModel::append(QVector<Item> items)
         if (i >= 0)
             changed.append(i);
     }
-    for (Item &it : items)
-        guess(it);
+    guessAll(items);
     beginInsertRows({}, first, first + int(items.size()) - 1);
     m_items += std::move(items);
     reindex();
@@ -106,7 +106,7 @@ void ReviewModel::setWd14(int row, QVector<Wd14Tag> tags, float confident)
 {
     Item &it = m_items[row];
     it.wd14 = std::move(tags);
-    guess(it);
+    mixTags(it);   // what the library says stays
     if (it.started && !it.touched && it.status == TallyDb::Unseen) {
         for (const TagModel::Suggestion &s : it.tags) {
             if (s.confidence >= confident && !it.rejected.contains(s.tag))
@@ -122,10 +122,29 @@ void ReviewModel::setTagModel(std::shared_ptr<const TagModel> model)
     m_model = m_library ? std::make_shared<TagModel>(*m_library) : nullptr;
     for (const Item &it : std::as_const(m_items))
         sync(it);
+    guessAll(m_items);
     for (Item &it : m_items)
-        guess(it);
+        tickAgain(it);
     if (!m_items.isEmpty())
         emit dataChanged(index(0), index(int(m_items.size()) - 1));
+}
+
+void ReviewModel::tickAgain(Item &item) const
+{
+    // Looked at but not changed: what is ticked follows the new guesses.
+    if (item.status != TallyDb::Unseen || !item.started || item.touched)
+        return;
+    item.started = false;
+    item.accepted.clear();
+    item.rejected.clear();
+    start(item, m_confident);
+}
+
+void ReviewModel::guessAll(QVector<Item> &items) const
+{
+    // A big library takes milliseconds a picture: on all the processor's
+    // cores. Each writes to its own picture and only reads the model.
+    QtConcurrent::blockingMap(items, [this](Item &it) { guess(it); });
 }
 
 void ReviewModel::guess(Item &item) const
@@ -232,13 +251,7 @@ void ReviewModel::guessAgain(const QVector<int> &learnt, int from, int to)
         if (!affected)
             continue;
         mixTags(it);
-        // Looked at but not changed: what is ticked follows the new guesses.
-        if (it.started && !it.touched) {
-            it.started = false;
-            it.accepted.clear();
-            it.rejected.clear();
-            start(it, m_confident);
-        }
+        tickAgain(it);
         rows.append(r);
     }
     for (int r : rows)
@@ -251,14 +264,14 @@ void ReviewModel::setCharacterThreshold(float threshold)
 {
     m_characterThreshold = threshold;
     for (Item &it : m_items)
-        guess(it);
+        mixTags(it);
 }
 
 void ReviewModel::dropWd14()
 {
     for (Item &it : m_items) {
         it.wd14.clear();
-        guess(it);
+        mixTags(it);
     }
 }
 

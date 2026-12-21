@@ -34,6 +34,7 @@ add_library(tally_core STATIC
     src/core/Sidecar.cpp src/core/Sidecar.h
     src/core/Support.cpp src/core/Support.h
     src/core/Sources.cpp src/core/Sources.h
+    src/core/TagClassifier.cpp src/core/TagClassifier.h
     src/core/TagFilter.cpp src/core/TagFilter.h
     src/core/TagModel.cpp src/core/TagModel.h
     src/core/TallyDb.cpp src/core/TallyDb.h
@@ -86,6 +87,7 @@ if(TALLY_BUILD_APP)
         src/app/MainWindow.cpp src/app/MainWindow.h
         src/app/ReviewModel.cpp src/app/ReviewModel.h
         src/app/SettingsDialog.cpp src/app/SettingsDialog.h
+        src/app/TagQualityDialog.cpp src/app/TagQualityDialog.h
         data/tally.qrc
     )
     target_link_libraries(tally PRIVATE tally_engine Qt6::Widgets Qt6::Network)
@@ -208,10 +210,11 @@ if(TALLY_BUILD_TESTS)
     add_test(NAME core COMMAND test_core)
     if(TALLY_BUILD_APP)
         # The review's model: a widget class, so a window system, offscreen.
-        add_executable(test_review tests/test_review.cpp src/app/ReviewModel.cpp src/app/ReviewModel.h)
+        add_executable(test_review tests/test_review.cpp src/app/ReviewModel.cpp src/app/ReviewModel.h
+            src/app/TagQualityDialog.cpp src/app/TagQualityDialog.h)
         target_include_directories(test_review PRIVATE src/app)
         set_target_properties(test_review PROPERTIES AUTOMOC ON)
-        target_link_libraries(test_review PRIVATE tally_core Qt6::Widgets Qt6::Test)
+        target_link_libraries(test_review PRIVATE tally_core Qt6::Concurrent Qt6::Widgets Qt6::Test)
         add_test(NAME review COMMAND test_review)
         set_tests_properties(review PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()

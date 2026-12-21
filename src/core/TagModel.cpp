@@ -25,6 +25,20 @@ void keepNearest(QVector<TagModel::Near> &near, int k)
     near.resize(k);
 }
 
+// How much each of the nearest counts, 1 together.
+std::vector<float> weightsOf(const QVector<TagModel::Near> &near, float sharpness)
+{
+    std::vector<float> weights;
+    float total = 0;
+    for (const TagModel::Near &n : near) {
+        weights.push_back(std::exp(sharpness * (n.similarity - near.first().similarity)));
+        total += weights.back();
+    }
+    for (float &w : weights)
+        w /= total;
+    return weights;
+}
+
 } // namespace
 
 TagModel::TagModel(QVector<TaggedPicture> pictures, std::vector<float> vectors, int dim,
@@ -132,20 +146,20 @@ float TagModel::similarity(int i, const float *query) const
 
 TagModel::Guess TagModel::guess(const float *query, const QByteArray &md5, int exclude, const Params &params) const
 {
-    QVector<Near> library;
-    library.reserve(m_librarySize);
-    for (int i = 0; i < m_librarySize; ++i) {
-        if (i != exclude && !m_dropped[size_t(i)])
-            library.append({i, similarity(i, query)});
+    QVector<Near> library = nearestOfLibrary(query, exclude, params.neighbours);
+    QVector<TagClassifier::Estimate> likely;
+    if (m_classifier && !library.isEmpty()) {
+        const QVector<int> *own = exclude >= 0 && exclude < m_librarySize ? &m_tagIds[exclude] : nullptr;
+        likely = m_classifier->estimate(query, votes(library, params), own, params.keep);
     }
-    keepNearest(library, params.neighbours);
     QVector<Near> near = library;
     for (int i = m_librarySize; i < size(); ++i) {
         if (i != exclude && !m_dropped[size_t(i)])
             near.append({i, similarity(i, query)});
     }
-    Guess out = vote(std::move(near), md5, exclude, params);
+    Guess out = vote(std::move(near), likely, md5, exclude, params);
     out.library = std::move(library);
+    out.likely = std::move(likely);
     return out;
 }
 
@@ -167,28 +181,66 @@ TagModel::Guess TagModel::update(const Guess &old, const float *query, const QBy
         if (!m_dropped[size_t(changed)] && changed != exclude && !old.neighbours.contains(changed))
             near.append({changed, similarity(changed, query)});
     }
-    Guess out = vote(std::move(near), md5, exclude, m_params);
+    Guess out = vote(std::move(near), old.likely, md5, exclude, m_params);
     out.library = old.library;
+    out.likely = old.likely;
     return out;
 }
 
-TagModel::Guess TagModel::vote(QVector<Near> near, const QByteArray &md5, int exclude, const Params &params) const
+QVector<TagModel::Near> TagModel::nearestOfLibrary(const float *query, int exclude, int k) const
+{
+    QVector<Near> near;
+    near.reserve(m_librarySize);
+    for (int i = 0; i < m_librarySize; ++i) {
+        if (i != exclude && !m_dropped[size_t(i)])
+            near.append({i, similarity(i, query)});
+    }
+    keepNearest(near, k);
+    return near;
+}
+
+TagClassifier::Votes TagModel::votes(const QVector<Near> &library, const Params &params) const
+{
+    TagClassifier::Votes out;
+    const std::vector<float> weights = weightsOf(library, params.sharpness);
+    for (int j = 0; j < library.size(); ++j) {
+        for (int t : m_tagIds[library[j].picture])
+            out[t] += weights[size_t(j)];
+    }
+    return out;
+}
+
+void TagModel::learnTags(int enough)
+{
+    m_classifier.reset();
+    m_tagIds.clear();
+    if (m_librarySize < enough || m_vocabulary.isEmpty())
+        return;
+    QStringList names;
+    QHash<QString, int> ids;
+    for (const auto &[tag, count] : std::as_const(m_vocabulary)) {
+        ids.insert(tag, int(names.size()));
+        names.append(tag);
+    }
+    m_tagIds.resize(m_librarySize);
+    for (int i = 0; i < m_librarySize; ++i) {
+        for (const QString &tag : std::as_const(m_usable[i]))
+            m_tagIds[i].append(ids.value(tag));
+    }
+    m_classifier = TagClassifier::learn(m_vectors.data(), m_dim, m_tagIds, names, [this](int i) {
+        return votes(nearestOfLibrary(vector(i), i, m_params.neighbours), m_params);
+    });
+}
+
+TagModel::Guess TagModel::vote(QVector<Near> near, const QVector<TagClassifier::Estimate> &likely, const QByteArray &md5,
+                               int exclude, const Params &params) const
 {
     Guess out;
     keepNearest(near, params.neighbours);
     const int k = int(near.size());
     if (k == 0)
         return out;
-
-    const float best = near.first().similarity;
-    std::vector<float> weights(static_cast<size_t>(k));
-    float total = 0;
-    for (int j = 0; j < k; ++j) {
-        weights[size_t(j)] = std::exp(params.sharpness * (near[j].similarity - best));
-        total += weights[size_t(j)];
-    }
-    for (float &w : weights)
-        w /= total;
+    const std::vector<float> weights = weightsOf(near, params.sharpness);
 
     for (const Near &n : std::as_const(near)) {
         out.neighbours.append(n.picture);
@@ -210,12 +262,30 @@ TagModel::Guess TagModel::vote(QVector<Near> near, const QByteArray &md5, int ex
         for (const QString &tag : m_usable[i]) {
             Suggestion &s = score[tag];
             s.tag = tag;
-            s.confidence += weights[size_t(j)];
-            s.fromLibrary = s.confidence;
+            // With the tags' looks learnt, the library's pictures speak
+            // through those (below), the reviewed ones for themselves.
+            if (!m_classifier || i >= m_librarySize)
+                s.confidence += weights[size_t(j)];
             s.support.append(i);
         }
     }
+    if (m_classifier) {
+        // The reviewed pictures say as much as their weight among the
+        // nearest; the rest is the library's.
+        float library = 0;
+        for (int j = 0; j < k; ++j) {
+            if (near[j].picture < m_librarySize)
+                library += weights[size_t(j)];
+        }
+        for (const TagClassifier::Estimate &e : likely) {
+            const QString &tag = m_classifier->names()[e.tag];
+            Suggestion &s = score[tag];
+            s.tag = tag;
+            s.confidence += library * e.probability;
+        }
+    }
     for (auto it = score.begin(); it != score.end(); ++it) {
+        it->fromLibrary = it->confidence;
         if (it->confidence >= params.keep)
             out.tags.append(*it);
     }
@@ -271,6 +341,34 @@ TagModel::Quality TagModel::quality(const QVector<Trial> &trials, float threshol
     q.recall = real ? double(right) / real : 0;
     q.perPicture = trials.isEmpty() ? 0 : double(guessed) / trials.size();
     return q;
+}
+
+QVector<TagModel::TagQuality> TagModel::tagQuality(const QVector<Trial> &trials, float threshold)
+{
+    QHash<QString, TagQuality> tags;
+    for (const Trial &t : trials) {
+        for (const QString &tag : t.truth)
+            ++tags[tag].real;
+        for (const Suggestion &s : t.guess) {
+            if (s.confidence < threshold)
+                continue;
+            TagQuality &q = tags[s.tag];
+            ++q.shown;
+            q.right += t.truth.contains(s.tag);
+        }
+    }
+    QVector<TagQuality> out;
+    for (auto it = tags.begin(); it != tags.end(); ++it) {
+        it->tag = it.key();
+        out.append(*it);
+    }
+    std::sort(out.begin(), out.end(), [](const TagQuality &a, const TagQuality &b) {
+        const int wrongA = a.shown - a.right, wrongB = b.shown - b.right;
+        if (wrongA != wrongB)
+            return wrongA > wrongB;
+        return a.real != b.real ? a.real > b.real : a.tag < b.tag;
+    });
+    return out;
 }
 
 QVector<TagModel::Suggestion> TagModel::mix(const Guess &library, const QVector<Wd14Tag> &wd14, const TagFilter &filter,

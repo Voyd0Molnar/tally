@@ -61,6 +61,10 @@
         <source>WD14 is looking at the pictures</source>
         <translation>WD14 sieht sich die Bilder an</translation>
     </message>
+    <message>
+        <source>Learning what the tags look like</source>
+        <translation>Lerne, wie die Tags aussehen</translation>
+    </message>
 </context>
 <context>
     <name>ReviewModel</name>
@@ -561,6 +565,18 @@ Ohne Bibliothek kann die WD14-Erweiterung allein Danbooru-Tags vorschlagen: WD14
         <source>Not moved:</source>
         <translation>Nicht verschoben:</translation>
     </message>
+    <message>
+        <source>Tag by tag…</source>
+        <translation>Tag für Tag…</translation>
+    </message>
+    <message>
+        <source>How good the guesses are for each tag; the ones not worth having can be turned off.</source>
+        <translation>Wie gut die Vorschläge für jeden Tag sind; die nutzlosen lassen sich abschalten.</translation>
+    </message>
+    <message>
+        <source>None of the %1 most similar pictures has it, but this one looks like those of your library that do.</source>
+        <translation>Keines der %1 ähnlichsten Bilder hat ihn, aber dieses sieht aus wie die Bilder deiner Bibliothek, die ihn haben.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsDialog</name>
@@ -627,6 +643,81 @@ Ohne Bibliothek kann die WD14-Erweiterung allein Danbooru-Tags vorschlagen: WD14
     <message>
         <source>Default patterns</source>
         <translation>Standardmuster</translation>
+    </message>
+</context>
+<context>
+    <name>TagQualityDialog</name>
+    <message>
+        <source>Tag by tag</source>
+        <translation>Tag für Tag</translation>
+    </message>
+    <message>
+        <source>Tried on %1 pictures of your library at "Show from" %2%, each guessed without itself. The library's guesses alone, without WD14. A tag few pictures have is measured on those few only.</source>
+        <translation>An %1 Bildern deiner Bibliothek geprüft, bei „Zeigen ab“ %2 %, jedes ohne sich selbst erraten. Nur die Vorschläge der Bibliothek, ohne WD14. Ein Tag, den wenige Bilder haben, ist nur an diesen wenigen gemessen.</translation>
+    </message>
+    <message>
+        <source>Find a tag</source>
+        <translation>Tag suchen</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Tag</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Bilder</translation>
+    </message>
+    <message>
+        <source>Shown</source>
+        <translation>Gezeigt</translation>
+    </message>
+    <message>
+        <source>Wrong</source>
+        <translation>Falsch</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Richtig</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>Gefunden</translation>
+    </message>
+    <message>
+        <source>The pictures tried that have the tag.</source>
+        <translation>Die geprüften Bilder, die den Tag haben.</translation>
+    </message>
+    <message>
+        <source>How often it was shown.</source>
+        <translation>Wie oft er gezeigt wurde.</translation>
+    </message>
+    <message>
+        <source>How often it was shown for a picture that does not have it (or was never given it).</source>
+        <translation>Wie oft er bei einem Bild gezeigt wurde, das ihn nicht hat (oder nie bekommen hat).</translation>
+    </message>
+    <message>
+        <source>Of the times it was shown, the share that is right.</source>
+        <translation>Welcher Anteil der gezeigten Male richtig ist.</translation>
+    </message>
+    <message>
+        <source>Of the pictures that have it, the share it was shown for.</source>
+        <translation>Bei welchem Anteil der Bilder, die ihn haben, er gezeigt wurde.</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 von %2</translation>
+    </message>
+    <message>
+        <source>Never suggest</source>
+        <translation>Nie vorschlagen</translation>
+    </message>
+    <message>
+        <source>Adds the selected tags to the patterns never suggested (Settings).</source>
+        <translation>Fügt die gewählten Tags den Mustern hinzu, die nie vorgeschlagen werden (Einstellungen).</translation>
+    </message>
+    <message>
+        <source>Never suggested once you close this: %1. To undo it, remove them from the patterns in Settings.</source>
+        <translation>Nach dem Schließen nie mehr vorgeschlagen: %1. Zum Rückgängigmachen aus den Mustern in den Einstellungen entfernen.</translation>
     </message>
 </context>
 </TS>

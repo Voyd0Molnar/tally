@@ -8,6 +8,7 @@
 #pragma once
 
 #include "Sources.h"
+#include "TagClassifier.h"
 #include "TagFilter.h"
 #include "Wd14Labels.h"
 
@@ -17,10 +18,12 @@
 #include <QSet>
 #include <QVector>
 
+#include <memory>
 #include <vector>
 
 // What TALLY has learnt: the tagged pictures of the library with their CLIP
-// vectors. A picture's tags are guessed from its nearest neighbours there.
+// vectors. A picture's tags are guessed from its nearest neighbours there and,
+// in a library big enough, from how well it fits the pictures of each tag.
 class TagModel
 {
 public:
@@ -35,7 +38,8 @@ public:
         QString tag;
         float confidence = 0;    // the higher of the two below
         QVector<int> support;    // the library's neighbours that have it
-        float fromLibrary = 0;   // the share of the (weighted) neighbours that have it
+        float fromLibrary = 0;   // the share of the (weighted) neighbours that have it,
+                                 // or how likely it is (learnTags())
         float fromWd14 = 0;      // WD14's probability, when the add-on is on
     };
 
@@ -50,6 +54,7 @@ public:
         QVector<float> similarity;  // of each neighbour, cosine
         int duplicateOf = -1;       // a library picture with the same bytes
         QVector<Near> library;      // the nearest of the library alone, for update()
+        QVector<TagClassifier::Estimate> likely;   // the library's tags for it (learnTags()), for update()
     };
 
     // A guess for a picture whose tags are known, without itself: to see
@@ -57,6 +62,14 @@ public:
     struct Trial {
         QSet<QString> truth;
         QVector<Suggestion> guess;
+    };
+
+    // How one tag fares in the trials.
+    struct TagQuality {
+        QString tag;
+        int real = 0;            // the pictures tried that have it
+        int shown = 0;           // those it was guessed for
+        int right = 0;           // ...rightly
     };
 
     struct Quality {
@@ -73,6 +86,11 @@ public:
 
     void setParams(const Params &params) { m_params = params; }
     const Params &params() const { return m_params; }
+
+    // Learns each tag's look too (TagClassifier), after setParams(). Without
+    // it, or in a library too small for it, the neighbours alone say.
+    void learnTags(int enough = TagClassifier::kEnough);
+    bool knowsTags() const { return m_classifier != nullptr; }
 
     int size() const { return int(m_pictures.size()); }
     // The pictures it was made with (the library); those after are the ones
@@ -113,8 +131,10 @@ public:
     int duplicateOf(const QByteArray &md5) const { return md5.isEmpty() ? -1 : m_byMd5.value(md5, -1); }
 
     // Guesses for up to `sample` tagged pictures, each without itself.
-    QVector<Trial> trials(int sample = 200, quint32 seed = 1) const;
+    QVector<Trial> trials(int sample = 1000, quint32 seed = 1) const;
     static Quality quality(const QVector<Trial> &trials, float threshold);
+    // The same tag by tag, the ones most often wrong first.
+    static QVector<TagQuality> tagQuality(const QVector<Trial> &trials, float threshold);
 
     // The library's guesses and WD14's together: a tag both give is at the
     // higher of its two confidences. WD14's characters count only from
@@ -127,7 +147,11 @@ private:
     QStringList usable(const QStringList &tags) const;
     float similarity(int i, const float *query) const;
     // What the nearest `neighbours` of these pictures say.
-    Guess vote(QVector<Near> near, const QByteArray &md5, int exclude, const Params &params) const;
+    Guess vote(QVector<Near> near, const QVector<TagClassifier::Estimate> &likely, const QByteArray &md5, int exclude,
+               const Params &params) const;
+    // The shares of the library's nearest, by the classifier's tags.
+    TagClassifier::Votes votes(const QVector<Near> &library, const Params &params) const;
+    QVector<Near> nearestOfLibrary(const float *query, int exclude, int k) const;
 
     QVector<TaggedPicture> m_pictures;
     QVector<QStringList> m_usable;
@@ -138,6 +162,8 @@ private:
     QHash<QByteArray, int> m_byMd5;
     QHash<QString, int> m_byPath;
     QVector<QPair<QString, int>> m_vocabulary;
+    QVector<QVector<int>> m_tagIds;   // of the library's pictures, in m_vocabulary (learnTags())
+    std::shared_ptr<const TagClassifier> m_classifier;
     Params m_params;
     TagFilter m_filter;
 };

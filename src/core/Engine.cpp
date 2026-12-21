@@ -339,6 +339,8 @@ void Engine::learn(const Engine::LearnOptions &options)
     TagModel::Params params;
     params.neighbours = options.neighbours;
     built.setParams(params);
+    emit progress(tr("Learning what the tags look like"), 0, 0);
+    built.learnTags();
     auto model = std::make_shared<const TagModel>(std::move(built));
     emit progress(tr("Measuring the guesses"), 0, 0);
     const QVector<TagModel::Trial> trials = model->trials();

@@ -37,6 +37,25 @@ in the settings, as regular expressions matched against the whole tag).
 A picture whose MD5 is that of a library picture is the same file: its tags
 are that picture's, at 100%, and the neighbours are not asked.
 
+### What each tag looks like
+
+Ten neighbours say little about a tag that few pictures have. From 150 tagged
+pictures on, TALLY also learns what the pictures of each tag have in common: a
+linear classifier for every tag (ridge regression on the CLIP vectors, all
+tags solved at once), counted each time you learn, in seconds.
+
+A tag's confidence is then put together from three things: the neighbours'
+vote, how well the picture fits the tag, and how many pictures have the tag.
+How much each counts is learnt from your library, on pictures left out of
+their own guess, so the confidence reads as a probability: of the tags shown
+at 60%, about 60% are right. A tag can now be suggested although none of the
+10 neighbours has it, and one a single neighbour has can be left out.
+
+No guess from the library is 100% sure any more, only a copy of a library
+picture is: with **Tick from** at 100%, next to nothing but copies is ticked.
+
+In a smaller library the neighbours alone find more, and only they are asked.
+
 ### The pictures you review vote too
 
 A picture you mark done (or write, move or copy) joins the voters at once,
@@ -56,12 +75,12 @@ what was ticked for them; only then do they vote.
 
 These voters live as long as the folder is open; opening it again brings
 back the ones reviewed earlier, from the review kept for it. B.LAIR_QT's
-library is not touched by this, and **How good the guesses are** still
+library is not touched by this, what each tag looks like is not learnt again, and **How good the guesses are** still
 measures the library alone.
 
 ## How good the guesses are
 
-TALLY takes up to 200 tagged pictures of the library (the same ones each
+TALLY takes up to 1000 tagged pictures of the library (the same ones each
 time), guesses each one's tags without itself, and compares the guesses at
 **Show from** with the tags it really has:
 
@@ -72,9 +91,20 @@ time), guesses each one's tags without itself, and compares the guesses at
 The real tags are incomplete (nobody tags everything), so "right" is a lower
 bound: some "wrong" tags are true but missing.
 
-On the author's small library (193 pictures, at 35%): 56% right, 30% found,
-14.8 tags a picture. A bigger library does better; tags many pictures share
-come out well, rare ones poorly or not at all.
+On the author's small library (234 pictures):
+
+| | at 35%: right / found | at 55%: right / found |
+|---|---|---|
+| neighbours alone | 55% / 30% | 75% / 21% |
+| with each tag's look | 63% / 32% | 75% / 23% |
+
+A bigger library does better. Tags many pictures share come out well. Rare
+ones do not: of the tags on 2 to 4 pictures, one in twelve is found, and one
+that a single picture has cannot be. For those, WD14 finds more.
+
+**Tag by tag…** next to the numbers lists them for each tag, the ones most
+often wrong first. **Never suggest** adds the selected tags to the patterns in
+the settings.
 
 ## WD14
 
